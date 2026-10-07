@@ -1,3 +1,4 @@
+import { IonContent } from '@ionic/angular';
 
 import { Component, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
@@ -27,6 +28,7 @@ import { environment } from '../../environments/environment.development';
   standalone: true,
 
   imports: [
+    IonContent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule

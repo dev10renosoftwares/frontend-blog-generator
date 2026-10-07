@@ -1,3 +1,4 @@
+import { IonContent } from '@ionic/angular';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -30,7 +31,8 @@ interface Blog {
 @Component({
   selector: 'app-user-profile',
   templateUrl: './user-profile.html',
-  imports:[CommonModule],
+  imports:[
+    IonContent,CommonModule],
   styleUrls: ['./user-profile.css']
 })
 export class UserProfile {

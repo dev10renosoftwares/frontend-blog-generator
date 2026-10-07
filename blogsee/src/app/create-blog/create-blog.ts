@@ -1,3 +1,4 @@
+import { IonContent } from '@ionic/angular';
 import {
   Component,
   OnInit
@@ -47,21 +48,24 @@ import {
   BlogService
 } from '../services/blog';
 
+import {
+  firstValueFrom,
+  from
+} from 'rxjs';
+
 
 @Component({
   selector: 'app-create-blog',
-
   standalone: true,
-
   imports: [
+    IonContent,
     CommonModule,
     FormsModule
   ],
-
   templateUrl: './create-blog.html',
-
   styleUrl: './create-blog.css'
 })
+
 export class CreateBlogComponent
   implements OnInit {
 
@@ -112,8 +116,7 @@ export class CreateBlogComponent
   ];
 
 
-  categories:
-    CategoryResponseDto[] = [];
+  categories: CategoryResponseDto[] = [];
 
 
   // ============================================================
@@ -121,19 +124,12 @@ export class CreateBlogComponent
   // ============================================================
 
   blog = {
-
     language: '',
-
     category: '',
-
     tone: '',
-
     topic: '',
-
     audience: '',
-
-    wordCount:
-      null as number | null
+    wordCount: null as number | null
   };
 
 
@@ -141,17 +137,13 @@ export class CreateBlogComponent
   // UI STATE
   // ============================================================
 
-  isGenerating =
-    false;
+  isGenerating = false;
 
-  showMessage =
-    false;
+  showMessage = false;
 
-  successMessage =
-    '';
+  successMessage = '';
 
-  errorMessage =
-    '';
+  errorMessage = '';
 
 
   // ============================================================
@@ -163,14 +155,13 @@ export class CreateBlogComponent
     private router: Router
   ) {}
 
-
   // ============================================================
   // INIT
   // ============================================================
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
 
-    this.loadCategories();
+    await this.loadCategories();
 
   }
 
@@ -179,48 +170,54 @@ export class CreateBlogComponent
   // LOAD CATEGORIES
   // ============================================================
 
-  loadCategories(): void {
+  async loadCategories(): Promise<void> {
 
-    this.blogService
-      .getCategories()
-      .subscribe({
+    try {
 
-        next: (
-          response: CategoryResponseDto[]
-        ) => {
 
-          console.log(
-            'CATEGORIES:',
-            response
-          );
+      const response =
+        await this.blogService.getCategories();
+      console.log(
+        'CATEGORIES:',
+        response
+      );
 
-          this.categories =
-            response ?? [];
 
-        },
+      if (Array.isArray(response)) {
+        this.categories = response;
+      } else {
+        this.categories = [];
+      }
 
-        error: (
-          error: any
-        ) => {
 
-          console.error(
-            'CATEGORY ERROR:',
-            error
-          );
+      console.log(
+        'CATEGORIES STORED:',
+        this.categories
+      );
 
-          this.errorMessage =
-            error?.error?.message ??
-            error?.error?.Message ??
-            error?.error?.title ??
-            error?.message ??
-            'Unable to load categories.';
 
-          this.showMessage =
-            true;
+    } catch (error: any) {
 
-        }
+      console.error(
+        'CATEGORY ERROR:',
+        error
+      );
 
-      });
+
+      this.categories = [];
+
+
+      this.errorMessage =
+        error?.error?.message ??
+        error?.error?.Message ??
+        error?.error?.title ??
+        error?.message ??
+        'Unable to load categories.';
+
+
+      this.showMessage = true;
+
+    }
 
   }
 
@@ -269,6 +266,7 @@ export class CreateBlogComponent
 
       default:
         return null;
+
     }
 
   }
@@ -308,6 +306,7 @@ export class CreateBlogComponent
 
       default:
         return null;
+
     }
 
   }
@@ -350,6 +349,7 @@ export class CreateBlogComponent
 
       default:
         return null;
+
     }
 
   }
@@ -383,6 +383,7 @@ export class CreateBlogComponent
 
       default:
         return null;
+
     }
 
   }
@@ -392,7 +393,7 @@ export class CreateBlogComponent
   // GENERATE BLOG
   // ============================================================
 
-  generateBlog(): void {
+  async generateBlog(): Promise<void> {
 
     console.log(
       '======================================'
@@ -421,25 +422,21 @@ export class CreateBlogComponent
     // RESET MESSAGES
     // ----------------------------------------------------------
 
-    this.showMessage =
-      false;
+    this.showMessage = false;
 
-    this.successMessage =
-      '';
+    this.successMessage = '';
 
-    this.errorMessage =
-      '';
+    this.errorMessage = '';
 
 
     // ----------------------------------------------------------
     // PREVENT DOUBLE REQUEST
     // ----------------------------------------------------------
 
-    if (
-      this.isGenerating
-    ) {
+    if (this.isGenerating) {
 
       return;
+
     }
 
 
@@ -447,87 +444,75 @@ export class CreateBlogComponent
     // VALIDATION
     // ----------------------------------------------------------
 
-    if (
-      !this.blog.language
-    ) {
+    if (!this.blog.language) {
 
       this.errorMessage =
         'Please select a language.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
-    if (
-      !this.blog.category
-    ) {
+    if (!this.blog.category) {
 
       this.errorMessage =
         'Please select a category.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
-    if (
-      !this.blog.tone
-    ) {
+    if (!this.blog.tone) {
 
       this.errorMessage =
         'Please select a tone.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
-    if (
-      !this.blog.topic.trim()
-    ) {
+    if (!this.blog.topic.trim()) {
 
       this.errorMessage =
         'Please enter a topic.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
-    if (
-      !this.blog.audience
-    ) {
+    if (!this.blog.audience) {
 
       this.errorMessage =
         'Please select an audience.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
-    if (
-      this.blog.wordCount === null
-    ) {
+    if (this.blog.wordCount === null) {
 
       this.errorMessage =
         'Please select a word count.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
@@ -538,20 +523,16 @@ export class CreateBlogComponent
     const selectedCategory =
       this.categories.find(
         category =>
-          category.name ===
-          this.blog.category
+          category.name === this.blog.category
       );
 
 
-    if (
-      !selectedCategory
-    ) {
+    if (!selectedCategory) {
 
       this.errorMessage =
         'Selected category was not found.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       console.error(
         'SELECTED CATEGORY NOT FOUND:',
@@ -559,6 +540,7 @@ export class CreateBlogComponent
       );
 
       return;
+
     }
 
 
@@ -589,10 +571,10 @@ export class CreateBlogComponent
       this.errorMessage =
         'Invalid blog form values.';
 
-      this.showMessage =
-        true;
+      this.showMessage = true;
 
       return;
+
     }
 
 
@@ -620,6 +602,7 @@ export class CreateBlogComponent
 
       language:
         languageValue
+
     };
 
 
@@ -633,174 +616,158 @@ export class CreateBlogComponent
     // START REQUEST
     // ----------------------------------------------------------
 
-    this.isGenerating =
-      true;
+    this.isGenerating = true;
 
 
-    this.blogService
-      .generateBlog(
-        requestBody
-      )
-      .subscribe({
+    try {
 
-        next: (
-          response:
-            GenerateBlogResponseDto
-        ) => {
+      // --------------------------------------------------------
+      // PROMISE VERSION
+      // --------------------------------------------------------
 
-          console.log(
-            'GENERATED BLOG RESPONSE:',
-            response
-          );
+      const response:
+        GenerateBlogResponseDto =
+        await firstValueFrom(
+          from(this.blogService.generateBlog(requestBody))
+        );
 
 
-          this.isGenerating =
-            false;
+      console.log(
+        'GENERATED BLOG RESPONSE:',
+        response
+      );
 
 
-          // ----------------------------------------------------
-          // CHECK RESPONSE
-          // ----------------------------------------------------
+      this.isGenerating = false;
 
-          if (
-            !response
-          ) {
 
-            this.errorMessage =
-              'The server returned an empty response.';
+      // --------------------------------------------------------
+      // CHECK RESPONSE
+      // --------------------------------------------------------
 
-            this.showMessage =
-              true;
+      if (!response) {
 
-            return;
+        this.errorMessage =
+          'The server returned an empty response.';
+
+        this.showMessage = true;
+
+        return;
+
+      }
+
+
+      if (
+        !response.blogId ||
+        response.blogId <= 0
+      ) {
+
+        console.error(
+          'INVALID GENERATED BLOG RESPONSE:',
+          response
+        );
+
+        this.errorMessage =
+          'The blog was generated, but the server did not return a valid blog ID.';
+
+        this.showMessage = true;
+
+        return;
+
+      }
+
+
+      // --------------------------------------------------------
+      // SAVE GENERATED BLOG
+      // --------------------------------------------------------
+
+      this.blogService.setGeneratedBlog(
+        response
+      );
+
+
+      console.log(
+        'GENERATED BLOG SAVED:',
+        this.blogService.getGeneratedBlog()
+      );
+
+
+      // --------------------------------------------------------
+      // NAVIGATE TO CREATED BLOG
+      // --------------------------------------------------------
+
+      const navigationResult =
+        await this.router.navigate([
+          '/createdblog',
+          response.blogId
+        ], {
+          queryParams: {
+            mode: 'generated'
           }
+        });
 
 
-          if (
-            !response.blogId ||
-            response.blogId <= 0
-          ) {
-
-            console.error(
-              'INVALID GENERATED BLOG RESPONSE:',
-              response
-            );
-
-            this.errorMessage =
-              'The blog was generated, but the server did not return a valid blog ID.';
-
-            this.showMessage =
-              true;
-
-            return;
-          }
+      console.log(
+        'CREATED BLOG NAVIGATION RESULT:',
+        navigationResult
+      );
 
 
-          // ----------------------------------------------------
-          // SAVE GENERATED BLOG
-          // ----------------------------------------------------
+      if (!navigationResult) {
 
-          this.blogService
-            .setGeneratedBlog(
-              response
-            );
+        this.errorMessage =
+          'Blog was generated, but the created blog page could not be opened.';
 
+        this.showMessage = true;
 
-          console.log(
-            'GENERATED BLOG SAVED:',
-            this.blogService.getGeneratedBlog()
-          );
+      }
 
 
-          // ----------------------------------------------------
-          // NAVIGATE TO CREATED BLOG
-          // ----------------------------------------------------
+    } catch (error: any) {
 
-          this.router
-            .navigate([
-              '/createdblog',
-              response.blogId
-            ])
-            .then(
-              navigationResult => {
+      console.error(
+        '======================================'
+      );
 
-                console.log(
-                  'CREATED BLOG NAVIGATION RESULT:',
-                  navigationResult
-                );
+      console.error(
+        'GENERATE BLOG ERROR:',
+        error
+      );
 
-              }
-            )
-            .catch(
-              navigationError => {
+      console.error(
+        'ERROR BODY:',
+        error?.error
+      );
 
-                console.error(
-                  'CREATED BLOG NAVIGATION ERROR:',
-                  navigationError
-                );
+      console.error(
+        'ERROR MESSAGE:',
+        error?.message
+      );
 
-                this.errorMessage =
-                  'Blog was generated, but the created blog page could not be opened.';
+      console.error(
+        'HTTP STATUS:',
+        error?.status
+      );
 
-                this.showMessage =
-                  true;
-
-              }
-            );
-
-        },
+      console.error(
+        '======================================'
+      );
 
 
-        error: (
-          error: any
-        ) => {
-
-          console.error(
-            '======================================'
-          );
-
-          console.error(
-            'GENERATE BLOG ERROR:',
-            error
-          );
-
-          console.error(
-            'ERROR BODY:',
-            error?.error
-          );
-
-          console.error(
-            'ERROR MESSAGE:',
-            error?.message
-          );
-
-          console.error(
-            'HTTP STATUS:',
-            error?.status
-          );
-
-          console.error(
-            '======================================'
-          );
+      this.isGenerating = false;
 
 
-          this.isGenerating =
-            false;
+      this.errorMessage =
+        error?.error?.message ??
+        error?.error?.Message ??
+        error?.error?.title ??
+        error?.message ??
+        'Unable to generate the blog.';
 
 
-          this.errorMessage =
-            error?.error?.message ??
-            error?.error?.Message ??
-            error?.error?.title ??
-            error?.message ??
-            'Unable to generate the blog.';
+      this.showMessage = true;
 
-          this.showMessage =
-            true;
-
-        }
-
-      });
+    }
 
   }
 

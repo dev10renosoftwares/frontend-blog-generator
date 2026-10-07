@@ -9,10 +9,11 @@ import {
 } from './interceptors/auth-interceptor';
 
 import { routes } from './app.routes';
-
+import { provideIonicAngular } from '@ionic/angular';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+       provideIonicAngular(),
     provideRouter(routes),
     provideHttpClient(
       withInterceptors([

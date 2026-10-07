@@ -1,32 +1,38 @@
- <button
-    class="back-btn"
-    (click)="goBack()"
-    aria-label="Go back"
-  >
-    <span class="back-arrow">←</span>
-  </button>
+<ion-content class="page-ion-content">
+
 <div class="feedback-page">
 
-  <!-- Top Header -->
-  <div class="feedback-header">
+  <!-- =============================== -->
+  <!-- TOP HEADER -->
+  <!-- =============================== -->
 
- 
+  <div class="feedback-header">
+    <button
+  class="back-btn"
+  type="button"
+  (click)="goBack()"
+  aria-label="Go back"
+>
+  <span class="back-arrow">←</span>
+</button>
+
 
     <div class="header-divider"></div>
-
-    <div class="app-icon">
-        <img src="https://img.icons8.com/?size=100&id=YBDWz4x7kzS0&format=png&color=000000" alt="User">
-    </div>
-
-    <span class="app-name"><h4>BLOGSEE</h4></span>
 
   </div>
 
 
-  <!-- Main Content -->
+  <!-- =============================== -->
+  <!-- MAIN CONTENT -->
+  <!-- =============================== -->
+
   <div class="feedback-layout">
 
-    <!-- Sidebar -->
+
+    <!-- =============================== -->
+    <!-- SIDEBAR -->
+    <!-- =============================== -->
+
     <aside class="feedback-sidebar">
 
       <div class="sidebar-title">
@@ -34,21 +40,38 @@
         <span>Previous Feedback</span>
       </div>
 
+
       <div class="feedback-history">
 
-        <div class="history-item">
-          <span>Website experience</span>
-          <small>★★★★★</small>
+        <!-- API FEEDBACK -->
+        <div
+          class="history-item"
+          *ngFor="let feedback of feedbackHistory"
+        >
+
+          <span>
+            {{ feedback.subject }}
+          </span>
+
+          <small>
+
+            <ng-container
+              *ngFor="let star of [1, 2, 3, 4, 5]"
+            >
+              {{ star <= feedback.rating ? '★' : '☆' }}
+            </ng-container>
+
+          </small>
+
         </div>
 
-        <div class="history-item">
-          <span>Blog generation</span>
-          <small>★★★★☆</small>
-        </div>
 
-        <div class="history-item">
-          <span>Dashboard UI</span>
-          <small>★★★★★</small>
+        <!-- NO FEEDBACK -->
+        <div
+          class="no-history"
+          *ngIf="feedbackHistory.length === 0"
+        >
+          No previous feedback yet.
         </div>
 
       </div>
@@ -56,7 +79,10 @@
     </aside>
 
 
-    <!-- Main Feedback Area -->
+    <!-- =============================== -->
+    <!-- MAIN FEEDBACK AREA -->
+    <!-- =============================== -->
+
     <main class="feedback-main">
 
       <h1>Share Your Feedback</h1>
@@ -66,33 +92,89 @@
       </p>
 
 
-      <!-- Feedback Card -->
+      <!-- =============================== -->
+      <!-- FEEDBACK CARD -->
+      <!-- =============================== -->
+
       <div class="feedback-card">
 
-        <!-- Rating -->
+
+        <!-- =============================== -->
+        <!-- SUBJECT -->
+        <!-- =============================== -->
+
+        <div class="feedback-input">
+
+          <label for="subject">
+            Subject
+          </label>
+
+          <input
+            id="subject"
+            type="text"
+            [(ngModel)]="subject"
+            placeholder="Enter feedback subject..."
+            maxlength="100"
+          >
+
+        </div>
+
+
+        <!-- =============================== -->
+        <!-- RATING -->
+        <!-- =============================== -->
+
         <div class="rating-section">
 
-          <label>How would you rate your experience?</label>
+          <label>
+            How would you rate your experience?
+          </label>
+
 
           <div class="stars">
 
-            <button type="button" aria-label="1 star">
+            <button
+              type="button"
+              aria-label="1 star"
+              [class.selected]="selectedRating >= 1"
+              (click)="selectRating(1)"
+            >
               ★
             </button>
 
-            <button type="button" aria-label="2 stars">
+            <button
+              type="button"
+              aria-label="2 stars"
+              [class.selected]="selectedRating >= 2"
+              (click)="selectRating(2)"
+            >
               ★
             </button>
 
-            <button type="button" aria-label="3 stars">
+            <button
+              type="button"
+              aria-label="3 stars"
+              [class.selected]="selectedRating >= 3"
+              (click)="selectRating(3)"
+            >
               ★
             </button>
 
-            <button type="button" aria-label="4 stars">
+            <button
+              type="button"
+              aria-label="4 stars"
+              [class.selected]="selectedRating >= 4"
+              (click)="selectRating(4)"
+            >
               ★
             </button>
 
-            <button type="button" aria-label="5 stars">
+            <button
+              type="button"
+              aria-label="5 stars"
+              [class.selected]="selectedRating >= 5"
+              (click)="selectRating(5)"
+            >
               ★
             </button>
 
@@ -101,7 +183,10 @@
         </div>
 
 
-        <!-- Feedback -->
+        <!-- =============================== -->
+        <!-- MESSAGE -->
+        <!-- =============================== -->
+
         <div class="feedback-input">
 
           <label for="feedback">
@@ -110,21 +195,69 @@
 
           <textarea
             id="feedback"
+            [(ngModel)]="message"
             placeholder="Write your feedback here..."
-            rows="9">
-          </textarea>
+            rows="9"
+            maxlength="2000"
+          ></textarea>
 
         </div>
 
 
-        <!-- Submit -->
+        <!-- =============================== -->
+        <!-- PUBLIC OPTION -->
+        <!-- =============================== -->
+
+        <div class="public-feedback">
+
+          <label>
+
+            <input
+              type="checkbox"
+              [(ngModel)]="isPublic"
+            >
+
+            Allow this feedback to be displayed publicly
+
+          </label>
+
+        </div>
+
+
+        <!-- =============================== -->
+        <!-- MESSAGES -->
+        <!-- =============================== -->
+
+        <div
+          class="success-message"
+          *ngIf="successMessage"
+        >
+          {{ successMessage }}
+        </div>
+
+
+        <div
+          class="error-message"
+          *ngIf="errorMessage"
+        >
+          {{ errorMessage }}
+        </div>
+
+
+        <!-- =============================== -->
+        <!-- SUBMIT -->
+        <!-- =============================== -->
+
         <div class="submit-area">
 
           <button
             class="submit-btn"
-            type="button">
+            type="button"
+            [disabled]="submitting"
+            (click)="submitFeedback()"
+          >
 
-            Submit Feedback
+            {{ submitting ? 'Submitting...' : 'Submit Feedback' }}
 
           </button>
 
@@ -137,3 +270,4 @@
   </div>
 
 </div>
+</ion-content>

@@ -1,20 +1,21 @@
- <div class="user-blogs-page">
+<ion-content class="page-ion-content">
+
+<div class="user-blogs-page">
 
   <!-- ================================= -->
-
-  <!-- HEADER -->
-
+  <!-- HOME / BACK BUTTON -->
   <!-- ================================= -->
-<button
-  type="button"
-  class="home-nav-btn"
-  (click)="goback()"
-  aria-label="Go back to home"
->
-  <span class="home-nav-icon">
-    <i class="fa-solid fa-arrow-left"></i>
-  </span>
-</button>
+
+  <button
+    type="button"
+    class="home-nav-btn"
+    (click)="goback()"
+    aria-label="Go back to home"
+  >
+    <span class="home-nav-icon">
+      <i class="fa-solid fa-arrow-left"></i>
+    </span>
+  </button>
 
 
   <!-- ================================= -->
@@ -138,16 +139,23 @@
   <!-- ================================= -->
 
   <div
-    class="blogs-grid"
-    *ngIf="getFilteredBlogs().length > 0"
-  >
+  class="blogs-grid"
+  *ngIf="getFilteredBlogs().length > 0
+  "
+>
+
+
+    <!-- ================================= -->
+    <!-- BLOG CARD -->
+    <!-- ================================= -->
 
     <div
       class="blog-card"
-      *ngFor="
-        let blog of getFilteredBlogs()
-      "
+      *ngFor="let blog of getFilteredBlogs()"
       (click)="openBlog(blog.blogId)"
+      (keydown.enter)="openBlog(blog.blogId)"
+      tabindex="0"
+      role="button"
     >
 
 
@@ -263,6 +271,7 @@
 
       </div>
 
+
     </div>
 
   </div>
@@ -272,13 +281,13 @@
   <!-- EMPTY STATE -->
   <!-- ================================= -->
 
-  <div
-    class="empty-state"
-    *ngIf="
-      getFilteredBlogs().length === 0 &&
-      !errorMessage
-    "
-  >
+ <div
+  class="empty-state"
+  *ngIf="
+    getFilteredBlogs().length === 0 &&
+    !errorMessage
+  "
+>
 
     <div class="empty-icon">
       ✦
@@ -312,4 +321,7 @@
 
   </div>
 
+
 </div>
+
+</ion-content>

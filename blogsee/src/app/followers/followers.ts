@@ -1,3 +1,4 @@
+import { IonContent } from '@ionic/angular';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -12,7 +13,8 @@ interface Follower {
 
 @Component({
   selector: 'app-followers',
-  imports:[CommonModule],
+  imports:[
+    IonContent,CommonModule],
   templateUrl: './followers.html',
   styleUrls: ['./followers.css']
 })

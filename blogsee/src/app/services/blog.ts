@@ -1,12 +1,13 @@
-import { Injectable } from '@angular/core';
+import {
+  Injectable
+} from '@angular/core';
 
 import {
   HttpClient
 } from '@angular/common/http';
 
 import {
-  Observable,
-  map
+  firstValueFrom
 } from 'rxjs';
 
 import {
@@ -42,10 +43,6 @@ import {
 } from '../ServiceModels/v1/Category/CategoryResponseDto';
 
 import {
-  BlogDetailsDto
-} from '../ServiceModels/v1/Blog/BlogDetailsDto';
-
-import {
   BlogListDto
 } from '../ServiceModels/v1/Blog/BlogListDto';
 
@@ -61,6 +58,8 @@ import {
 @Injectable({
   providedIn: 'root'
 })
+
+
 export class BlogService {
 
   // ============================================================
@@ -86,7 +85,7 @@ export class BlogService {
 
   private generatedBlog:
     GenerateBlogResponseDto | null =
-      null;
+    null;
 
 
   // ============================================================
@@ -107,6 +106,12 @@ export class BlogService {
   private readonly publishedStorageKey =
     'blogsee_published_blog_ids';
 
+  private readonly contentStoragePrefix =
+    'blogsee_blog_content_';
+
+  private readonly wordCountStoragePrefix =
+    'blogsee_blog_word_count_';
+
 
   // ============================================================
   // CONSTRUCTOR
@@ -114,65 +119,35 @@ export class BlogService {
 
   constructor(
     private http: HttpClient
-  ) {}
+  ) { }
 
 
   // ============================================================
   // COMMON RESPONSE ARRAY
   // ============================================================
 
-  private getResponseArray(
-    response: any
-  ): any[] {
+  private getResponseArray(response: any ): any[] {
+    let value = response;
+    const visited = new Set<any>();
 
-    const possibleArrays = [
-
-      response?.data?.items,
-
-      response?.Data?.Items,
-
-      response?.data?.blogs,
-
-      response?.Data?.Blogs,
-
-      response?.data?.data,
-
-      response?.Data?.Data,
-
-      response?.data?.$values,
-
-      response?.Data?.$values,
-
-      response?.items,
-
-      response?.Items,
-
-      response?.data,
-
-      response?.Data,
-
-      response
-
-    ];
-
-
-    for (
-      const value of possibleArrays
-    ) {
-
-      if (
-        Array.isArray(value)
-      ) {
-
+    while (value && typeof value === 'object' && !visited.has(value)) {
+      if (Array.isArray(value)) {
         return value;
+      }
+      visited.add(value);
 
+      const array =
+        value.items ?? value.Items ??
+        value.blogs ?? value.Blogs ??
+        value.$values;
+      if (Array.isArray(array)) {
+        return array;
       }
 
+      value = value.data ?? value.Data ?? value.result ?? value.Result;
     }
 
-
-    return [];
-
+    return Array.isArray(value) ? value : [];
   }
 
 
@@ -183,32 +158,38 @@ export class BlogService {
   private getResponseData(
     response: any
   ): any {
+    let value = response;
+    const visited = new Set<any>();
 
-    return (
+    while (value && typeof value === 'object' && !Array.isArray(value) && !visited.has(value)) {
+      visited.add(value);
+      const blog = value.blog ?? value.Blog;
+      if (blog && typeof blog === 'object') {
+        value = { ...value, ...blog };
+        delete value.blog;
+        delete value.Blog;
+        continue;
+      }
 
-      response?.data?.blog ??
+      const nested = value.data ?? value.Data ?? value.result ?? value.Result;
+      if (nested && typeof nested === 'object') {
+        value = nested;
+        continue;
+      }
+      break;
+    }
 
-      response?.Data?.Blog ??
-
-      response?.data ??
-
-      response?.Data ??
-
-      response
-
-    );
-
+    return value;
   }
 
 
   // ============================================================
-  // MAP GENERATED BLOG
+  // MAP GENERATED BLOG RESPONSE
   // ============================================================
 
   private mapGeneratedBlogResponse(
     response: any,
-    fallbackBlogId:
-      number = 0
+    fallbackBlogId: number = 0
   ): GenerateBlogResponseDto {
 
     const data =
@@ -217,93 +198,238 @@ export class BlogService {
       );
 
 
-    return {
-
-      blogId:
+    const blogId =
+      Number(
         data?.blogId ??
         data?.BlogId ??
-        fallbackBlogId,
+        fallbackBlogId
+      );
 
-      title:
-        data?.title ??
-        data?.Title ??
-        '',
 
-      content:
-        data?.content ??
-        data?.Content ??
-        '',
+    const title =
+      data?.title ??
+      data?.Title ??
+      '';
 
-      excerpt:
-        data?.excerpt ??
-        data?.Excerpt ??
-        null,
 
-      creditsUsed:
+    const content =
+      data?.content ??
+      data?.Content ??
+      '';
+
+
+    const excerpt =
+      data?.excerpt ??
+      data?.Excerpt ??
+      null;
+
+
+    const creditsUsed =
+      Number(
         data?.creditsUsed ??
         data?.CreditsUsed ??
-        0,
+        0
+      );
 
-      remainingCredits:
+
+    const remainingCredits =
+      Number(
         data?.remainingCredits ??
         data?.RemainingCredits ??
         0
+      );
 
+
+    const blog:
+      GenerateBlogResponseDto = {
+      blogId,
+      title,
+      content,
+      excerpt,
+      creditsUsed,
+      remainingCredits
     };
-
+    return blog;
   }
 
 
   // ============================================================
-  // PUBLIC FEED
-  // GET /PublicFeed
+  // WORD COUNT
   // ============================================================
 
-  getPublicFeed():
-    Observable<FeedBlogDto[]> {
+  private calculateWordCount(
+    content: string
+  ): number {
+    if (
+      !content ||
+      typeof content !== 'string'
+    ) {
+      return 0;
+    }
 
-    console.log(
-      'GET PUBLIC FEED:',
-      this.publicFeedBaseUrl
-    );
-
-
-    return this.http
-      .get<any>(
-        this.publicFeedBaseUrl
-      )
-      .pipe(
-
-        map(
-          (
-            response: any
-          ): FeedBlogDto[] => {
-
-            console.log(
-              'PUBLIC FEED RAW RESPONSE:',
-              response
-            );
-
-
-            const data =
-              this.getResponseArray(
-                response
-              );
-
-
-            console.log(
-              'PUBLIC FEED ARRAY:',
-              data
-            );
-
-
-            return data as FeedBlogDto[];
-
-          }
+    const cleanText =
+      content
+        .replace(
+          /<[^>]*>/g,
+          ' '
         )
+        .replace(
+          /\s+/g,
+          ' '
+        )
+        .trim();
+    if (
+      !cleanText
+    ) {
+      return 0;
+    }
 
+
+    return cleanText
+      .split(' ')
+      .filter(
+        word =>
+          word.trim().length > 0
+      )
+      .length;
+  }
+
+
+  // ============================================================
+  // SAVE GENERATED CONTENT LOCALLY
+  // ============================================================
+
+  private saveGeneratedBlogContent(
+    blog: GenerateBlogResponseDto
+  ): void {
+    if (
+      !blog ||
+      !blog.blogId
+    ) {
+      return;
+    }
+
+    if (
+      blog.content
+    ) {
+      localStorage.setItem(
+        `${this.contentStoragePrefix}${blog.blogId}`,
+        blog.content
+      );
+      const wordCount =
+        this.calculateWordCount(
+          blog.content
+        );
+
+      localStorage.setItem(
+        `${this.wordCountStoragePrefix}${blog.blogId}`,
+        String(wordCount)
       );
 
+    }
+  }
+
+
+  // ============================================================
+  // GET LOCAL BLOG CONTENT
+  // ============================================================
+
+  getLocalBlogContent(
+    blogId: number
+  ): string | null {
+    if (
+      !blogId
+    ) {
+      return null;
+    }
+
+    return localStorage.getItem(
+      `${this.contentStoragePrefix}${blogId}`
+    );
+  }
+
+
+  // ============================================================
+  // GET LOCAL WORD COUNT
+  // ============================================================
+
+  getLocalBlogWordCount(
+    blogId: number
+  ): number {
+    if (
+      !blogId
+    ) {
+      return 0;
+
+   }
+
+    const value =
+      localStorage.getItem(
+        `${this.wordCountStoragePrefix}${blogId}`
+      );
+    if (
+      !value
+    ) {
+      return 0;
+    }
+
+
+    return Number(value) || 0;
+  }
+
+
+  
+  // PUBLIC FEED
+  // GET /PublicFeed
+    async getPublicFeed(): Promise<FeedBlogDto[]> {
+    try {
+      console.log(
+        'GET PUBLIC FEED:',
+        this.publicFeedBaseUrl
+      );
+
+      const response =
+        await firstValueFrom(
+          this.http.get<any>(
+            this.publicFeedBaseUrl
+          )
+        );
+
+     
+      const data =
+        this.getResponseArray(
+          response
+        );
+      console.log(
+        'PUBLIC FEED ARRAY:',
+        data
+      );
+
+
+      return data as FeedBlogDto[];
+    }
+
+    catch (error) {
+
+      console.error(
+        'PUBLIC FEED ERROR:',
+        error
+      );
+
+      throw error;
+
+    }
+
+  }
+
+  /** Fetch the full, publicly readable version of a post by any author. */
+  async getPublicBlogDetails(blogId: number): Promise<any> {
+    const response = await firstValueFrom(
+      this.http.get<any>(`${this.publicFeedBaseUrl}/${blogId}`)
+    );
+    const blog = this.getResponseData(response);
+    this.restoreLocalBlogContent(blog);
+    return blog;
   }
 
 
@@ -312,52 +438,58 @@ export class BlogService {
   // GET /Blogs
   // ============================================================
 
-  getUserBlogs():
-    Observable<BlogListDto[]> {
-
-    console.log(
-      'GET USER BLOGS:',
-      this.blogDetailsBaseUrl
-    );
-
-
-    return this.http
-      .get<any>(
+ async getUserBlogs(): Promise<BlogListDto[]> {
+  console.log(
+    'GET USER BLOGS:',
+    this.blogDetailsBaseUrl
+  );
+  const response =
+    await firstValueFrom(
+      this.http.get<any>(
         this.blogDetailsBaseUrl
       )
-      .pipe(
+    );
+  console.log(
+    'GET /Blogs RAW:',
+    response
+  );
 
-        map(
-          (
-            response: any
-          ): BlogListDto[] => {
+  const data =
+    this.getResponseArray(
+      response
+    );
+  
 
-            console.log(
-              'GET /Blogs RAW:',
-              response
-            );
+  for (
+    const blog of data
+  ) {
 
+    const blogId = Number(blog?.blogId ?? blog?.BlogId ?? blog?.id ?? blog?.Id ?? 0);
+    if (blogId > 0) {
 
-            const data =
-              this.getResponseArray(
-                response
-              );
-
-
-            console.log(
-              'GET /Blogs ARRAY:',
-              data
-            );
+      const localWordCount =
+        this.getLocalBlogWordCount(
+          blogId
+        );
 
 
-            return data as BlogListDto[];
+      if (
+        (!blog.wordCount ||
+          blog.wordCount === 0) &&
+        localWordCount > 0
+      ) {
 
-          }
-        )
+        blog.wordCount =
+          localWordCount;
+      }
 
-      );
+      this.restoreLocalBlogContent(blog);
+    }
 
   }
+
+  return data as BlogListDto[];
+}
 
 
   // ============================================================
@@ -365,104 +497,189 @@ export class BlogService {
   // GET /Blogs/drafts
   // ============================================================
 
-  getDraftBlogs():
-    Observable<BlogResponseDto[]> {
+async getDraftBlogs(): Promise<BlogResponseDto[]> {
+  console.log(
+    'GET DRAFT BLOGS:',
+    `${this.blogDetailsBaseUrl}/drafts`
+  );
 
-    console.log(
-      'GET DRAFT BLOGS:',
-      `${this.blogDetailsBaseUrl}/drafts`
+
+  const response =
+    await firstValueFrom(
+      this.http.get<any>(
+        `${this.blogDetailsBaseUrl}/drafts`
+      )
     );
 
 
-    return this.http
-      .get<any>(
-        `${this.blogDetailsBaseUrl}/drafts`
-      )
-      .pipe(
-
-        map(
-          (
-            response: any
-          ): BlogResponseDto[] => {
-
-            console.log(
-              'GET /Blogs/drafts RAW:',
-              response
-            );
+  console.log(
+    'GET /Blogs/drafts RAW:',
+    response
+  );
 
 
-            const data =
-              this.getResponseArray(
-                response
-              );
+  const data =
+    this.getResponseArray(
+      response
+    );
 
 
-            console.log(
-              'GET /Blogs/drafts ARRAY:',
-              data
-            );
+  console.log(
+    'GET /Blogs/drafts ARRAY:',
+    data
+  );
 
 
-            return data as BlogResponseDto[];
+  for (
+    const blog of data
+  ) {
 
-          }
-        )
+    this.restoreLocalBlogContent(
+      blog
+    );
 
+  }
+
+
+  return data as BlogResponseDto[];
+
+}
+
+  async getPublishedBlogs(): Promise<BlogResponseDto[]> {
+    try {
+      console.log(
+        'GET PUBLISHED BLOGS:',
+        `${this.blogDetailsBaseUrl}/published`
       );
+      const response =
+        await firstValueFrom(
+          this.http.get<any>(
+            `${this.blogDetailsBaseUrl}/published`
+          )
+        );
+
+
+      console.log(
+        'GET /Blogs/published RAW:',
+        response
+      );
+
+
+      const data =
+        this.getResponseArray(
+          response
+        );
+
+      // Restore local content when necessary
+      for (
+        const blog
+        of data
+      ) {
+
+        this.restoreLocalBlogContent(
+          blog
+        );
+
+      }
+
+
+      return data as BlogResponseDto[];
+
+    }
+
+    catch (error) {
+
+      console.error(
+        'GET PUBLISHED BLOGS ERROR:',
+        error
+      );
+
+      return [];
+
+    }
 
   }
 
 
   // ============================================================
-  // GET PUBLISHED BLOGS
-  // GET /Blogs/published
+  // RESTORE LOCAL BLOG CONTENT
   // ============================================================
 
-  getPublishedBlogs():
-    Observable<BlogResponseDto[]> {
+  private restoreLocalBlogContent(
+    blog: any
+  ): void {
 
-    console.log(
-      'GET PUBLISHED BLOGS:',
-      `${this.blogDetailsBaseUrl}/published`
-    );
+    const blogId = Number(blog?.blogId ?? blog?.BlogId ?? blog?.id ?? blog?.Id ?? 0);
+    if (
+      !blog ||
+      blogId <= 0
+    ) {
 
+      return;
 
-    return this.http
-      .get<any>(
-        `${this.blogDetailsBaseUrl}/published`
-      )
-      .pipe(
-
-        map(
-          (
-            response: any
-          ): BlogResponseDto[] => {
-
-            console.log(
-              'GET /Blogs/published RAW:',
-              response
-            );
+    }
 
 
-            const data =
-              this.getResponseArray(
-                response
-              );
-
-
-            console.log(
-              'GET /Blogs/published ARRAY:',
-              data
-            );
-
-
-            return data as BlogResponseDto[];
-
-          }
-        )
-
+    const localContent =
+      this.getLocalBlogContent(
+        blogId
       );
 
+    blog.content ??= blog.Content ?? '';
+    blog.wordCount ??= blog.WordCount ?? 0;
+
+    if (
+      localContent &&
+      (
+        !blog.content ||
+        typeof blog.content !== 'string' ||
+        blog.content.trim() === ''
+      )
+    ) {
+
+      blog.content =
+        localContent;
+
+    }
+
+
+    if (
+      !blog.wordCount ||
+      blog.wordCount === 0
+    ) {
+
+      const localWordCount =
+        this.getLocalBlogWordCount(
+          blogId
+        );
+
+
+      if (
+        localWordCount > 0
+      ) {
+
+        blog.wordCount =
+          localWordCount;
+
+      }
+      else if (
+        blog.content
+      ) {
+
+        blog.wordCount =
+          this.calculateWordCount(
+            blog.content
+          );
+
+
+        localStorage.setItem(
+          `${this.wordCountStoragePrefix}${blogId}`,
+          String(blog.wordCount)
+        );
+
+      }
+
+    }
   }
 
 
@@ -470,41 +687,60 @@ export class BlogService {
   // GENERATE BLOG
   // ============================================================
 
-  generateBlog(
-    blogData:
-      GenerateBlogRequestDto
-  ):
-    Observable<GenerateBlogResponseDto> {
-
-    return this.http
-      .post<any>(
-        `${this.blogBaseUrl}/generate`,
-        blogData
-      )
-      .pipe(
-
-        map(
-          (
-            response: any
-          ): GenerateBlogResponseDto => {
-
-            const blog =
-              this.mapGeneratedBlogResponse(
-                response
-              );
+  async generateBlog(
+    blogData: GenerateBlogRequestDto
+  ): Promise<GenerateBlogResponseDto> {
+    try {
+      const response =
+        await firstValueFrom(
+          this.http.post<any>(
+            `${this.blogBaseUrl}/generate`,
+            blogData
+          )
+        );
 
 
-            this.generatedBlog =
-              blog;
-
-
-            return blog;
-
-          }
-        )
-
+      console.log(
+        'GENERATE BLOG RAW RESPONSE:',
+        response
       );
 
+
+      const blog =
+        this.mapGeneratedBlogResponse(
+          response
+        );
+
+
+      console.log(
+        'GENERATED BLOG:',
+        blog
+      );
+
+
+      this.generatedBlog =
+        blog;
+
+
+      this.saveGeneratedBlogContent(
+        blog
+      );
+
+
+      return blog;
+
+    }
+    catch (error) {
+
+      console.error(
+        'GENERATE BLOG ERROR:',
+        error
+      );
+
+
+      throw error;
+
+    }
   }
 
 
@@ -512,20 +748,36 @@ export class BlogService {
   // GENERATE IMAGE
   // ============================================================
 
-  generateImage(
-    blogId:
-      number,
-    request:
-      GenerateImageRequestDto
-  ):
-    Observable<GenerateImageResponseDto> {
+  async generateImage(
+    blogId: number,
+    request: GenerateImageRequestDto
+  ): Promise<GenerateImageResponseDto> {
 
-    return this.http
-      .post<GenerateImageResponseDto>(
-        `${this.blogBaseUrl}/${blogId}/generate-image`,
-        request
+    try {
+
+      const response =
+        await firstValueFrom(
+          this.http.post<GenerateImageResponseDto>(
+            `${this.blogBaseUrl}/${blogId}/generate-image`,
+            request
+          )
+        );
+
+
+      return response;
+
+    }
+    catch (error) {
+
+      console.error(
+        'GENERATE IMAGE ERROR:',
+        error
       );
 
+
+      throw error;
+
+    }
   }
 
 
@@ -533,18 +785,35 @@ export class BlogService {
   // GENERATE TAGS
   // ============================================================
 
-  generateTags(
-    blogId:
-      number
-  ):
-    Observable<GenerateTagsResponseDto> {
+  async generateTags(
+    blogId: number
+  ): Promise<GenerateTagsResponseDto> {
 
-    return this.http
-      .post<GenerateTagsResponseDto>(
-        `${this.blogBaseUrl}/${blogId}/generate-tags`,
-        {}
+    try {
+
+      const response =
+        await firstValueFrom(
+          this.http.post<GenerateTagsResponseDto>(
+            `${this.blogBaseUrl}/${blogId}/generate-tags`,
+            {}
+          )
+        );
+
+
+      return response;
+
+    }
+    catch (error) {
+
+      console.error(
+        'GENERATE TAGS ERROR:',
+        error
       );
 
+
+      throw error;
+
+    }
   }
 
 
@@ -552,44 +821,52 @@ export class BlogService {
   // REGENERATE BLOG
   // ============================================================
 
-  regenerateBlog(
-    blogId:
-      number,
-    request:
-      RewriteBlogRequestDto
-  ):
-    Observable<GenerateBlogResponseDto> {
+  async regenerateBlog(
+    blogId: number,
+    request: RewriteBlogRequestDto
+  ): Promise<GenerateBlogResponseDto> {
 
-    return this.http
-      .post<any>(
-        `${this.blogBaseUrl}/${blogId}/regenerate`,
-        request
-      )
-      .pipe(
+    try {
 
-        map(
-          (
-            response: any
-          ): GenerateBlogResponseDto => {
-
-            const blog =
-              this.mapGeneratedBlogResponse(
-                response,
-                blogId
-              );
+      const response =
+        await firstValueFrom(
+          this.http.post<any>(
+            `${this.blogBaseUrl}/${blogId}/regenerate`,
+            request
+          )
+        );
 
 
-            this.generatedBlog =
-              blog;
+      const blog =
+        this.mapGeneratedBlogResponse(
+          response,
+          blogId
+        );
 
 
-            return blog;
+      this.generatedBlog =
+        blog;
 
-          }
-        )
 
+      this.saveGeneratedBlogContent(
+        blog
       );
 
+
+      return blog;
+
+    }
+    catch (error) {
+
+      console.error(
+        'REGENERATE BLOG ERROR:',
+        error
+      );
+
+
+      throw error;
+
+    }
   }
 
 
@@ -597,44 +874,52 @@ export class BlogService {
   // SHORTEN BLOG
   // ============================================================
 
-  shortenBlog(
-    blogId:
-      number,
-    request:
-      RewriteBlogRequestDto
-  ):
-    Observable<GenerateBlogResponseDto> {
+  async shortenBlog(
+    blogId: number,
+    request: RewriteBlogRequestDto
+  ): Promise<GenerateBlogResponseDto> {
 
-    return this.http
-      .post<any>(
-        `${this.blogBaseUrl}/${blogId}/shorten`,
-        request
-      )
-      .pipe(
+    try {
 
-        map(
-          (
-            response: any
-          ): GenerateBlogResponseDto => {
-
-            const blog =
-              this.mapGeneratedBlogResponse(
-                response,
-                blogId
-              );
+      const response =
+        await firstValueFrom(
+          this.http.post<any>(
+            `${this.blogBaseUrl}/${blogId}/shorten`,
+            request
+          )
+        );
 
 
-            this.generatedBlog =
-              blog;
+      const blog =
+        this.mapGeneratedBlogResponse(
+          response,
+          blogId
+        );
 
 
-            return blog;
+      this.generatedBlog =
+        blog;
 
-          }
-        )
 
+      this.saveGeneratedBlogContent(
+        blog
       );
 
+
+      return blog;
+
+    }
+    catch (error) {
+
+      console.error(
+        'SHORTEN BLOG ERROR:',
+        error
+      );
+
+
+      throw error;
+
+    }
   }
 
 
@@ -642,44 +927,52 @@ export class BlogService {
   // EXPAND BLOG
   // ============================================================
 
-  expandBlog(
-    blogId:
-      number,
-    request:
-      RewriteBlogRequestDto
-  ):
-    Observable<GenerateBlogResponseDto> {
+  async expandBlog(
+    blogId: number,
+    request: RewriteBlogRequestDto
+  ): Promise<GenerateBlogResponseDto> {
 
-    return this.http
-      .post<any>(
-        `${this.blogBaseUrl}/${blogId}/expand`,
-        request
-      )
-      .pipe(
+    try {
 
-        map(
-          (
-            response: any
-          ): GenerateBlogResponseDto => {
-
-            const blog =
-              this.mapGeneratedBlogResponse(
-                response,
-                blogId
-              );
+      const response =
+        await firstValueFrom(
+          this.http.post<any>(
+            `${this.blogBaseUrl}/${blogId}/expand`,
+            request
+          )
+        );
 
 
-            this.generatedBlog =
-              blog;
+      const blog =
+        this.mapGeneratedBlogResponse(
+          response,
+          blogId
+        );
 
 
-            return blog;
+      this.generatedBlog =
+        blog;
 
-          }
-        )
 
+      this.saveGeneratedBlogContent(
+        blog
       );
 
+
+      return blog;
+
+    }
+    catch (error) {
+
+      console.error(
+        'EXPAND BLOG ERROR:',
+        error
+      );
+
+
+      throw error;
+
+    }
   }
 
 
@@ -687,11 +980,9 @@ export class BlogService {
   // PUBLISH BLOG
   // ============================================================
 
-  publishBlog(
-    blogId:
-      number
-  ):
-    Observable<any> {
+  async publishBlog(
+    blogId: number
+  ): Promise<any> {
 
     console.log(
       'PUBLISH BLOG:',
@@ -699,12 +990,36 @@ export class BlogService {
     );
 
 
-    return this.http
-      .post<any>(
-        `${this.blogBaseUrl}/${blogId}/publish`,
-        {}
+    try {
+
+      const response =
+        await firstValueFrom(
+          this.http.post<any>(
+            `${this.blogDetailsBaseUrl}/${blogId}/publish`,
+            {}
+          )
+        );
+
+
+      this.markBlogPublished(
+        blogId
       );
 
+
+      return response;
+
+    }
+    catch (error) {
+
+      console.error(
+        'PUBLISH BLOG ERROR:',
+        error
+      );
+
+
+      throw error;
+
+    }
   }
 
 
@@ -712,69 +1027,173 @@ export class BlogService {
   // CATEGORIES
   // ============================================================
 
-  getCategories():
-    Observable<CategoryResponseDto[]> {
 
-    return this.http
-      .get<any>(
-        this.categoryBaseUrl
-      )
-      .pipe(
+async getCategories(): Promise<CategoryResponseDto[]> {
 
-        map(
-          (
-            response: any
-          ): CategoryResponseDto[] => {
+  try {
 
-            const data =
-              this.getResponseArray(
-                response
-              );
+    console.log(
+      'GET CATEGORIES:',
+      this.categoryBaseUrl
+    );
 
 
-            return data as CategoryResponseDto[];
-
-          }
+    const response =
+      await firstValueFrom(
+        this.http.get<any>(
+          this.categoryBaseUrl
         )
+      );
 
+
+    console.log(
+      'CATEGORIES RAW RESPONSE:',
+      response
+    );
+
+
+    const data =
+      this.getResponseArray(
+        response
+      );
+
+
+    return data as CategoryResponseDto[];
+
+  }
+
+  catch (error) {
+
+    console.error(
+      'GET CATEGORIES ERROR:',
+      error
+    );
+
+    return [];
+
+  }
+
+}
+
+
+  // ============================================================
+  // GET BLOG DETAILS
+  // GET /Blogs/{blogId}
+  // ============================================================
+async getBlogDetails(
+  blogId: number
+): Promise<any> {
+
+  console.log(
+    'GET BLOG DETAILS:',
+    blogId
+  );
+
+
+  const response =
+    await firstValueFrom(
+      this.http.get<any>(
+        `${this.blogDetailsBaseUrl}/${blogId}`
+      )
+    );
+
+
+  console.log(
+    'BLOG DETAILS RAW RESPONSE:',
+    response
+  );
+
+
+  const blog =
+    this.getResponseData(
+      response
+    );
+
+
+  console.log(
+    'BLOG DETAILS OBJECT:',
+    blog
+  );
+
+
+  this.restoreLocalBlogContent(
+    blog
+  );
+
+
+  if (
+    blog &&
+    (
+      !blog.wordCount ||
+      blog.wordCount === 0
+    ) &&
+    blog.content
+  ) {
+
+    blog.wordCount =
+      this.calculateWordCount(
+        blog.content
       );
 
   }
 
 
-  // ============================================================
-  // GET BLOG DETAILS
-  // ============================================================
-
-getBlogDetails(blogId: number): Observable<any> {
-
-
-console.log('GET BLOG DETAILS:', blogId);
-
-return this.http.get<any>(
-    `${this.blogDetailsBaseUrl}/${blogId}`
-);
-
+  return blog;
 
 }
-
-
 
   // ============================================================
   // DELETE BLOG
   // ============================================================
 
-  deleteBlog(
-    blogId:
-      number
-  ):
-    Observable<any> {
+  async deleteBlog(
+    blogId: number
+  ): Promise<any> {
 
-    return this.http
-      .delete<any>(
-        `${this.blogDetailsBaseUrl}/${blogId}`
+    try {
+
+      const response =
+        await firstValueFrom(
+          this.http.delete<any>(
+            `${this.blogDetailsBaseUrl}/${blogId}`
+          )
+        );
+
+
+      localStorage.removeItem(
+        `${this.contentStoragePrefix}${blogId}`
       );
 
+
+      localStorage.removeItem(
+        `${this.wordCountStoragePrefix}${blogId}`
+      );
+
+
+      this.clearBlogImage(
+        blogId
+      );
+
+
+      this.removeLocallyPublishedBlog(
+        blogId
+      );
+
+
+      return response;
+
+    }
+    catch (error) {
+
+      console.error(
+        'DELETE BLOG ERROR:',
+        error
+      );
+
+
+      throw error;
+
+    }
   }
 
 
@@ -783,13 +1202,16 @@ return this.http.get<any>(
   // ============================================================
 
   setGeneratedBlog(
-    response:
-      GenerateBlogResponseDto
+    response: GenerateBlogResponseDto
   ): void {
 
     this.generatedBlog =
       response;
 
+
+    this.saveGeneratedBlogContent(
+      response
+    );
   }
 
 
@@ -814,8 +1236,7 @@ return this.http.get<any>(
   // ============================================================
 
   markBlogPublished(
-    blogId:
-      number
+    blogId: number
   ): void {
 
     const currentIds =
@@ -841,7 +1262,6 @@ return this.http.get<any>(
         currentIds
       )
     );
-
   }
 
 
@@ -882,21 +1302,16 @@ return this.http.get<any>(
 
       return ids
         .map(
-          (
-            id: any
-          ) =>
+          (id: any) =>
             Number(id)
         )
         .filter(
-          (
-            id: number
-          ) =>
+          (id: number) =>
             id > 0
         );
 
-    } catch (
-      error
-    ) {
+    }
+    catch (error) {
 
       console.error(
         'PUBLISHED ID CACHE ERROR:',
@@ -907,30 +1322,65 @@ return this.http.get<any>(
       return [];
 
     }
+  }
 
+  /** Recognize the status shapes returned by the blog list/detail APIs. */
+  isBlogPublished(blog: any): boolean {
+    if (!blog || typeof blog !== 'object') {
+      return false;
+    }
+
+    const status =
+      blog.status ?? blog.Status ?? blog.blogStatus ?? blog.BlogStatus;
+    if (typeof status === 'number' && status === 2) {
+      return true;
+    }
+    if (typeof status === 'string' && ['published', '2'].includes(status.trim().toLowerCase())) {
+      return true;
+    }
+    if (blog.isPublished === true || blog.IsPublished === true || blog.published === true || blog.Published === true) {
+      return true;
+    }
+
+    const publishedAt = blog.publishedAt ?? blog.PublishedAt;
+    return typeof publishedAt === 'string' && publishedAt.trim().length > 0 && !Number.isNaN(Date.parse(publishedAt));
   }
 
 
   removeLocallyPublishedBlog(
-    blogId:
-      number
+    blogId: number
   ): void {
 
     const ids =
-      this.getLocallyPublishedBlogIds()
-        .filter(
-          id =>
-            id !== blogId
+      this.getLocallyPublishedBlogIds();
+
+
+    const remainingIds: number[] = [];
+
+
+    for (
+      const id of ids
+    ) {
+
+      if (
+        id !== blogId
+      ) {
+
+        remainingIds.push(
+          id
         );
+
+      }
+
+    }
 
 
     localStorage.setItem(
       this.publishedStorageKey,
       JSON.stringify(
-        ids
+        remainingIds
       )
     );
-
   }
 
 
@@ -939,10 +1389,8 @@ return this.http.get<any>(
   // ============================================================
 
   saveBlogImage(
-    blogId:
-      number,
-    imageUrl:
-      string
+    blogId: number,
+    imageUrl: string
   ): void {
 
     if (
@@ -959,7 +1407,6 @@ return this.http.get<any>(
       `${this.imageStoragePrefix}${blogId}`,
       imageUrl
     );
-
   }
 
 
@@ -968,10 +1415,8 @@ return this.http.get<any>(
   // ============================================================
 
   getBlogImage(
-    blogId:
-      number
-  ):
-    string | null {
+    blogId: number
+  ): string | null {
 
     if (
       !blogId
@@ -985,7 +1430,6 @@ return this.http.get<any>(
     return localStorage.getItem(
       `${this.imageStoragePrefix}${blogId}`
     );
-
   }
 
 
@@ -994,8 +1438,7 @@ return this.http.get<any>(
   // ============================================================
 
   clearBlogImage(
-    blogId:
-      number
+    blogId: number
   ): void {
 
     if (
@@ -1010,7 +1453,6 @@ return this.http.get<any>(
     localStorage.removeItem(
       `${this.imageStoragePrefix}${blogId}`
     );
-
   }
 
 
@@ -1019,8 +1461,7 @@ return this.http.get<any>(
   // ============================================================
 
   setRegenerationPrompt(
-    prompt:
-      string
+    prompt: string
   ): void {
 
     this.regenerationPrompt =

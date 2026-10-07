@@ -1,15 +1,17 @@
+<ion-content class="page-ion-content">
 <div class="notifications-page">
-
+<button
+    class="back-btn"
+    type="button"
+    (click)="goBack()"
+    aria-label="Go back"
+  >
+    <span class="back-arrow">←</span>
+  </button>
   <!-- Header -->
   <div class="page-header">
 
-    <div>
-      <h1>Notifications</h1>
-
-      <p>
-        Stay updated with everything happening in your account.
-      </p>
-    </div>
+   
 
     <button
       class="mark-all-btn"
@@ -325,3 +327,4 @@
   </div>
 
 }
+</ion-content>

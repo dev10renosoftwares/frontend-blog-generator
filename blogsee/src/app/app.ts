@@ -1,21 +1,20 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { Navbar} from './shared/components/navbar/navbar';
+import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { Navbar } from './shared/components/navbar/navbar';
 import { AuthRequiredComponent } from './shared/components/auth-required/auth-required';
+import { MobileBottomNavComponent } from './shared/components/mobile-bottom-nav/mobile-bottom-nav';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-
   imports: [
-    RouterOutlet,
+    IonApp,
+    IonRouterOutlet,
     AuthRequiredComponent,
-    Navbar
+    Navbar,
+    MobileBottomNavComponent
   ],
-
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class AppComponent {
-
-}
+export class AppComponent {}

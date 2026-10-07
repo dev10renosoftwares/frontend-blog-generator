@@ -1,12 +1,14 @@
- <button
-    class="back-btn"
-    (click)="goBack()"
-    aria-label="Go back"
-  >
-    <span class="back-arrow">←</span>
-  </button>
-  <div class="query-page">
+<ion-content class="page-ion-content">
 
+  <div class="query-page">
+  <button
+    class="back-btn"
+    type="button"
+    aria-label="Go back"
+    (click)="goBack()"
+  >
+    <span class="back-arrow" aria-hidden="true">←</span>
+  </button>
   <!-- HEADER -->
   <div class="page-header">
 
@@ -49,7 +51,7 @@
 
       <div>
         <p>In progress</p>
-        <h2>{{ getCount('In progress') }}</h2>
+        <h2>{{ getCount('In-progress') }}</h2>
       </div>
     </div>
 
@@ -372,3 +374,5 @@
 
 
 
+
+</ion-content>

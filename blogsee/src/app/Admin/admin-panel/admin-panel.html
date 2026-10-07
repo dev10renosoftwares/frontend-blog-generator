@@ -1,0 +1,431 @@
+<ion-content class="admin-content" [fullscreen]="true">
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <a class="brand" routerLink="/">
+                <span class="brand-mark">B</span>
+                <span>Blogsee <small>ADMIN</small></span>
+            </a>
+
+            <p class="nav-label">WORKSPACE</p>
+            <nav class="admin-nav" aria-label="Admin navigation">
+                <button [class.active]="section === 'overview'" (click)="openSection('overview')">⌂
+                    <span>Overview</span></button>
+                <button [class.active]="section === 'users'" (click)="openSection('users')">♙
+                    <span>Users</span></button>
+                <button [class.active]="section === 'blogs'" (click)="openSection('blogs')">▤
+                    <span>Blogs</span></button>
+                <button [class.active]="section === 'approvals'" (click)="openSection('approvals')">✧ <span>Pending
+                        approval</span></button>
+                <button [class.active]="section === 'payments'" (click)="openSection('payments')">＄
+                    <span>Payments</span></button>
+                <button [class.active]="section === 'feedback'" (click)="openSection('feedback')">♡
+                    <span>Feedback</span></button>
+                <button [class.active]="section === 'issues'" (click)="openSection('issues')">⚑
+                    <span>Issues</span></button>
+                <button [class.active]="section === 'plans'" (click)="openSection('plans')">◇
+                    <span>Plans</span></button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="online-dot"></span>
+                Admin workspace
+            </div>
+        </aside>
+
+        <main class="admin-main">
+            <header class="topbar">
+                <a class="back-button" routerLink="/">
+                    <span aria-hidden="true">←</span>
+                    Back
+                </a>
+                <div>
+                    <p class="topbar-kicker">BLOGSEE CONTROL CENTER</p>
+                    <h1>{{ section === 'overview' ? 'Overview' : (section | titlecase) }}</h1>
+                </div>
+                <a routerLink="/" class="view-site">View website <span>↗</span></a>
+            </header>
+
+            @if (errorMessage) {
+            <div class="notice error-notice" role="alert">{{ errorMessage }}</div>
+            }
+            @if (successMessage) {
+            <div class="notice success-notice" role="status">{{ successMessage }}</div>
+            }
+
+            @if (section === 'overview') {
+            <section class="welcome-card">
+                <div>
+                    <p class="eyebrow">YOUR COMMUNITY AT A GLANCE</p>
+                    <h2>Good to see you.</h2>
+                    <p>Here’s what’s happening across Blogsee today.</p>
+                </div>
+                <div class="welcome-orb" aria-hidden="true"><span>✦</span></div>
+            </section>
+
+            @if (dashboard; as stats) {
+            <section class="stats-grid">
+              <button class="stat-card clickable-card" (click)="openSection('users')">
+  <span class="stat-icon violet">♙</span>
+  <span>
+    <span class="stat-label">Total users</span>
+    <strong>{{ dashboard?.totalUsers ?? 0 }}</strong>
+  </span>
+  <span class="card-arrow" aria-hidden="true">→</span>
+</button>
+             <button class="stat-card clickable-card" (click)="openSection('blogs')">
+  <span class="stat-icon blue">▤</span>
+  <span>
+    <span class="stat-label">Total blogs</span>
+    <strong>{{ dashboard?.totalBlogs ?? 0 }}</strong>
+  </span>
+  <span class="card-arrow" aria-hidden="true">→</span>
+</button>
+
+<button class="stat-card clickable-card" (click)="openSection('approvals')">
+  <span class="stat-icon green">✧</span>
+  <span>
+    <span class="stat-label">Published blogs</span>
+    <strong>{{ dashboard?.totalPublishedBlogs ?? 0 }}</strong>
+  </span>
+  <span class="card-arrow" aria-hidden="true">→</span>
+</button>
+
+<button class="stat-card clickable-card" (click)="openSection('payments')">
+  <span class="stat-icon amber">＄</span>
+  <span>
+    <span class="stat-label">Payments</span>
+    <strong>{{ dashboard?.totalPayments ?? 0 }}</strong>
+  </span>
+  <span class="card-arrow" aria-hidden="true">→</span>
+</button>
+
+<button class="stat-card clickable-card" (click)="openSection('feedback')">
+  <span class="stat-icon pink">♡</span>
+  <span>
+    <span class="stat-label">Feedback</span>
+    <strong>{{ dashboard?.totalFeedback ?? 0 }}</strong>
+  </span>
+  <span class="card-arrow" aria-hidden="true">→</span>
+</button>
+
+<button class="stat-card clickable-card" (click)="openSection('issues')">
+  <span class="stat-icon orange">⚑</span>
+  <span>
+    <span class="stat-label">Open issues</span>
+    <strong>{{ dashboard?.pendingIssues ?? 0 }}</strong>
+  </span>
+  <span class="card-arrow" aria-hidden="true">→</span>
+</button>
+            </section>
+            }
+
+            @if (statistics; as stats) {
+            <section class="dashboard-grid">
+                <article class="panel chart-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">CONTENT & ENGAGEMENT</p>
+                            <h2>Community activity</h2>
+                        </div>
+                    </div>
+                    <div class="bar-chart">
+                        @for (bar of chartBars; track bar.label) {
+                        <div class="bar-row">
+                            <span>{{ bar.label }}</span>
+                            <div class="bar-track">
+                                <i [style.width.%]="bar.width"></i>
+                            </div>
+                            <b>{{ bar.value }}</b>
+                        </div>
+                        }
+                    </div>
+                </article>
+
+                <article class="panel health-panel">
+                    <p class="eyebrow">PLATFORM HEALTH</p>
+                    <h2>At a glance</h2>
+                    <div class="health-row"><span>Active users</span><strong>{{ stats.activeUsers }}</strong></div>
+                    <div class="health-row"><span>Published blogs</span><strong>{{ stats.publishedBlogs }}</strong>
+                    </div>
+                    <div class="health-row"><span>Total payments</span><strong>{{ stats.totalPayments }}</strong></div>
+                    <div class="health-row"><span>Revenue</span><strong>{{ stats.totalRevenue | currency }}</strong>
+                    </div>
+                </article>
+            </section>
+            }
+            }
+
+            @if (section === 'users') {
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">COMMUNITY</p>
+                        <h2>Users</h2>
+                    </div><span class="count-pill">{{ users.length }} users</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Credits</th>
+                                <th>Joined</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (user of users; track user.userId) {
+                            <tr>
+                                <td>
+                                    <div class="user-cell"><span class="avatar">{{ user.userName.charAt(0)
+                                            }}</span><strong>{{ user.userName }}</strong></div>
+                                </td>
+                                <td>{{ user.email }}</td>
+                                <td><span class="tag">{{ user.role }}</span></td>
+                                <td>{{ user.availableCredits }}</td>
+                                <td>{{ user.createdAt | date:'mediumDate' }}</td>
+                                <td><button class="small-button" (click)="viewUser(user.userId)">Details</button></td>
+                            </tr>
+                            } @empty { <tr>
+                                <td colspan="6" class="empty-cell">No users found.</td>
+                            </tr> }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            @if (selectedUser; as user) {
+            <section class="panel detail-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">USER PROFILE</p>
+                        <h2>{{ user.userName }}</h2>
+                    </div><button class="small-button" (click)="selectedUser = null">Close</button>
+                </div>
+                <div class="detail-stats"><span>{{ user.totalBlogs }} blogs</span><span>{{ user.totalLikes }}
+                        likes</span><span>{{ user.totalComments }} comments</span><span>{{ user.totalPayments }}
+                        payments</span></div>
+                <h3>Pending approval blogs</h3>
+                @for (blog of userPendingBlogs; track blog.blogId) { <p class="simple-row">{{ blog.title }} <span>{{
+                        blog.category }}</span></p> }
+                <h3>User payments</h3>
+                @for (payment of userPayments; track payment.paymentId) { <p class="simple-row">{{ payment.amount |
+                    currency }} <span>{{ payment.status }}</span></p> }
+            </section>
+            }
+            }
+
+            @if (section === 'blogs' || section === 'approvals') {
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">CONTENT MODERATION</p>
+                        <h2>{{ section === 'blogs' ? 'All blogs' : 'Pending approval' }}</h2>
+                    </div>
+                    @if (section === 'blogs') { <span class="count-pill">{{ blogs.length }} blogs</span> }
+                </div>
+
+                <div class="table-wrap">
+                    @if (section === 'blogs') {
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Blog</th>
+                                <th>Author ID</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Published</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (blog of blogs; track blog.blogId) {
+                            <tr>
+                                <td><strong>{{ blog.title }}</strong><small class="table-subtitle">{{ blog.excerpt
+                                        }}</small></td>
+                                <td>{{ blog.userId }} · {{ blog.userName }}</td>
+                                <td><span class="tag" [class.tag-green]="blog.isPublished">{{ blog.isPublished ?
+                                        'Published' : 'Draft' }}</span></td>
+                                <td>{{ blog.createdAt | date:'mediumDate' }}</td>
+                                <td>{{ blog.publishedAt ? (blog.publishedAt | date:'mediumDate') : '—' }}</td>
+                                <td class="actions"><button class="small-button"
+                                        (click)="viewBlog(blog.blogId)">View</button><button
+                                        class="small-button danger-button"
+                                        (click)="removeBlog(blog.blogId)">Delete</button></td>
+                            </tr>
+                            } @empty { <tr>
+                                <td colspan="6" class="empty-cell">No blogs found.</td>
+                            </tr> }
+                        </tbody>
+                    </table>
+                    } @else {
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Blog</th>
+                                <th>Category</th>
+                                <th>Words</th>
+                                <th>Submitted</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (blog of pendingBlogs; track blog.blogId) {
+                            <tr>
+                                <td><strong>{{ blog.title }}</strong></td>
+                                <td><span class="tag">{{ blog.category }}</span></td>
+                                <td>{{ blog.wordCount }}</td>
+                                <td>{{ blog.createdAt | date:'mediumDate' }}</td>
+                                <td class="actions"><button class="small-button"
+                                        (click)="approveBlog(blog.blogId)">Review</button><button
+                                        class="small-button danger-button"
+                                        (click)="rejectBlog(blog.blogId)">Reject</button></td>
+                            </tr>
+                            } @empty { <tr>
+                                <td colspan="5" class="empty-cell">No blogs are waiting for approval.</td>
+                            </tr> }
+                        </tbody>
+                    </table>
+                    }
+                </div>
+            </section>
+
+            @if (selectedBlog; as blog) {
+            <section class="panel detail-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">BLOG PREVIEW</p>
+                        <h2>{{ blog.title }}</h2>
+                    </div><button class="small-button" (click)="selectedBlog = null">Close</button>
+                </div>
+
+                <div class="blog-content">{{ blog.content }}</div>
+            </section>
+            }
+            }
+
+            @if (section === 'payments') {
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">BILLING</p>
+                        <h2>Payments</h2>
+                    </div><span class="count-pill">{{ payments.length }} records</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Payment</th>
+                                <th>User</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Order ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (payment of payments; track payment.paymentId) {
+                            <tr>
+                                <td>#{{ payment.paymentId }}</td>
+                                <td>{{ payment.userName }} <small class="table-subtitle">ID {{ payment.userId }}</small>
+                                </td>
+                                <td>{{ payment.amount | currency }}</td>
+                                <td><span class="tag">{{ payment.status }}</span></td>
+                                <td>{{ payment.createdAt | date:'mediumDate' }}</td>
+                                <td>{{ payment.razorpayOrderId || '—' }}</td>
+                            </tr>
+                            } @empty { <tr>
+                                <td colspan="6" class="empty-cell">No payments found.</td>
+                            </tr> }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            }
+
+            @if (section === 'feedback') {
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">COMMUNITY VOICE</p>
+                        <h2>Feedback</h2>
+                    </div><span class="count-pill">{{ feedback.length }} messages</span>
+                </div>
+                <div class="feedback-list">
+                    @for (item of feedback; track item.feedbackId) {
+                    <article class="feedback-item">
+                        <div class="feedback-item-top"><strong>{{ item.userName }}</strong><span class="tag"
+                                [class.tag-green]="item.isResolved">{{ item.isResolved ? 'Resolved' : 'Open' }}</span>
+                        </div>
+                        <p>{{ item.message }}</p><small>{{ item.createdAt | date:'medium' }}</small>
+                    </article>
+                    } @empty { <p class="empty-cell">No feedback found.</p> }
+                </div>
+            </section>
+            }
+
+            @if (section === 'issues') {
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">SUPPORT</p>
+                        <h2>Issues</h2>
+                    </div><span class="count-pill">{{ issues.length }} issues</span>
+                </div>
+                <div class="feedback-list">
+                    @for (issue of issues; track issue.issueId) {
+                    <article class="feedback-item">
+                        <div class="feedback-item-top"><strong>{{ issue.subject }}</strong><span class="tag"
+                                [class.tag-green]="issue.status.toLowerCase() === 'resolved'">{{ issue.status }}</span>
+                        </div>
+                        <p>{{ issue.description }}</p>
+                        <div class="issue-footer"><small>{{ issue.userName }} · {{ issue.createdAt | date:'medium'
+                                }}</small>@if (issue.status.toLowerCase() !== 'resolved') { <button class="small-button"
+                                (click)="resolveIssue(issue.issueId)">Mark resolved</button> }</div>
+                    </article>
+                    } @empty { <p class="empty-cell">No issues found.</p> }
+                </div>
+            </section>
+            }
+
+            @if (section === 'plans') {
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">MONETIZATION</p>
+                        <h2>Plans</h2>
+                    </div><span class="count-pill">{{ plans.length }} plans</span>
+                </div>
+                <div class="plan-grid">
+                    @for (plan of plans; track plan.planId) {
+                    <article class="plan-card">
+                        @if (editingPlanId === plan.planId) {
+                        <label>Name<input [(ngModel)]="plan.name"></label>
+                        <label>Description<input [(ngModel)]="plan.description"></label>
+                        <label>Price<input type="number" [(ngModel)]="plan.price"></label>
+                        <label>Credits<input type="number" [(ngModel)]="plan.credits"></label>
+                        <label class="toggle-label"><input type="checkbox" [(ngModel)]="plan.isActive"> Active</label>
+                        <div class="actions"><button class="small-button" (click)="savePlan(plan)">Save</button><button
+                                class="small-button" (click)="editingPlanId = null">Cancel</button></div>
+                        } @else {
+                        <div class="plan-card-top"><span class="tag" [class.tag-green]="plan.isActive">{{ plan.isActive
+                                ? 'Active' : 'Inactive' }}</span><span class="plan-price">{{ plan.price | currency
+                                }}</span></div>
+                        <h3>{{ plan.name }}</h3>
+                        <p>{{ plan.description || 'No description provided.' }}</p>
+                        <div class="plan-credits">{{ plan.credits }} credits</div>
+                        <div class="actions"><button class="small-button" (click)="editPlan(plan)">Edit</button><button
+                                class="small-button danger-button" (click)="removePlan(plan.planId)">Delete</button>
+                        </div>
+                        }
+                    </article>
+                    } @empty { <p class="empty-cell">No plans found.</p> }
+                </div>
+            </section>
+            }
+        </main>
+    </div>
+</ion-content>

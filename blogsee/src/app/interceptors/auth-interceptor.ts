@@ -27,7 +27,8 @@ export const authInterceptor: HttpInterceptorFn =
     const isPublicRequest =
       req.url.includes('/Auth/login') ||
       req.url.includes('/Auth/register') ||
-      req.url.includes('/Auth/refresh-token');
+      req.url.includes('/Auth/refresh-token') ||
+      req.url.includes('/PublicFeed');
 
 
     // =====================================================
@@ -58,6 +59,26 @@ export const authInterceptor: HttpInterceptorFn =
     // =====================================================
 
     if (!accessToken) {
+
+      // A saved username can outlive the short-lived access token. If a
+      // refresh token remains, renew the session before sending private blog
+      // requests; otherwise /Blogs can silently return no user data.
+      if (authService.getRefreshToken()) {
+        return authService.refreshToken().pipe(
+          switchMap(() => {
+            const refreshedToken = authService.getToken();
+            if (!refreshedToken) {
+              return throwError(() => new Error('Session refresh did not return an access token.'));
+            }
+
+            return next(req.clone({
+              setHeaders: {
+                Authorization: `Bearer ${refreshedToken}`
+              }
+            }));
+          })
+        );
+      }
 
       console.log(
         'NO ACCESS TOKEN:',

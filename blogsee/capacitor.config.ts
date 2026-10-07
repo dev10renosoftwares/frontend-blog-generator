@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.BlogSee.app',
+  appId: 'www.BlogSee.com',
   appName: 'BlogSee',
   webDir: 'dist/blogsee/browser'
 };

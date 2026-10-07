@@ -1,263 +1,187 @@
 
-
-
 <div class="dashboard-container">
+    <app-sidebar></app-sidebar>   
 
-
-    <!-- ===================================================== -->
-    <!-- LEFT SIDEBAR -->
-    <!-- ===================================================== -->
-
-    <app-sidebar></app-sidebar>
-
-
-    <!-- ===================================================== -->
-    <!-- CENTER CONTENT -->
-    <!-- ===================================================== -->
-
-    <main class="dashboard-content">
-
-
-        <!-- ================================================= -->
-        <!-- SEARCH -->
-        <!-- ================================================= -->
-
+    <main class="dashboard-content">    
         <div class="search-bar">
-
             <input type="text" placeholder="Search blogs..." (input)="onSearch($event)">
-
             <button type="button" class="search-btn">
                 <span class="search-icon">
                     ⌕
                 </span>
             </button>
-
         </div>
 
-
-        <!-- ================================================= -->
-        <!-- CATEGORIES -->
-        <!-- ================================================= -->
-
         <section class="categories-section">
-
-            <div class="categories-list">
-
-
-                <!-- ALL -->
-
-                <button type="button" class="category-btn" [class.active]="selectedCategoryId === null"
+           <div class="categories-list">
+                <button type="button" class="category-btn" [class.active]="selectedCategoryId() === null"
                     (click)="selectCategory(null)">
                     All
                 </button>
 
 
                 <!-- BACKEND CATEGORIES -->
-
                 <button type="button" class="category-btn" *ngFor="let category of categories"
-                    [class.active]="selectedCategoryId === category.categoryId"
+                    [class.active]="selectedCategoryId() === category.categoryId"
                     (click)="selectCategory(category.categoryId)">
                     {{ category.name }}
                 </button>
-
-
-            </div>
+             </div>
 
         </section>
 
 
 
+     
+      <!-- ================================================= -->
+<!-- BLOG FEED -->
+<!-- ================================================= -->
+<section class="blog-section">
+
+    <div class="blog-grid">
+
         <!-- ================================================= -->
-        <!-- BLOG FEED -->
+        <!-- DYNAMIC FILTERED PUBLISHED BLOGS -->
         <!-- ================================================= -->
-
-        <section class="blog-section">
-
-
-            <!-- ================================================= -->
-            <!-- BLOG GRID -->
-            <!-- ================================================= -->
-
-            <div class="blog-grid">
-
-
-                <!-- ================================================= -->
-                <!-- DYNAMIC PUBLISHED BLOGS -->
-                <!-- ================================================= -->
-
-                <article class="blog-card" *ngFor="let blog of filteredBlogs" (click)="readBlog(blog.blogId)">
-
-
-                    <!-- =========================================== -->
-                    <!-- COVER IMAGE -->
-                    <!-- =========================================== -->
-
-                    <div *ngIf="blog.coverImageUrl" style="
-                            width: 100%;
-                            height: 190px;
-                            margin-bottom: 16px;
-                            overflow: hidden;
-                            border-radius: 12px;
-                        ">
-
-                        <img [src]="blog.coverImageUrl" [alt]="blog.title" style="
-                                width: 100%;
-                                height: 100%;
-                                object-fit: cover;
-                                display: block;
-                            ">
-
-                    </div>
-
-
-
-                    <!-- =========================================== -->
-                    <!-- AUTHOR -->
-                    <!-- =========================================== -->
-
-                    <div class="author">
-
-
-                        <div class="author-avatar">
-
-                            {{
-                            getAuthorInitial(
-                            blog.authorName
-                            )
-                            }}
-
-                        </div>
-
-
-                        <div class="author-info">
-
-                            <span class="author-name" routerLink="/userprofile" (click)="$event.stopPropagation()">
-                                {{
-                                blog.authorName ||
-                                'User'
-                                }}
-                            </span>
-
-
-                            <span class="read-time">
-
-                                {{
-                                getReadTime(
-                                blog.wordCount
-                                )
-                                }}
-
-                                min read
-
-                            </span>
-
-                        </div>
-
-
-                        <div class="blog-card-header">
-
-                            <span class="blog-category">
-
-                                {{
-                                blog.categoryName ||
-                                'General'
-                                }}
-
-                            </span>
-
-
-                            <span class="blog-date">
-
-                                {{
-                                formatDate(
-                                blog.publishedAt
-                                )
-                                }}
-
-                            </span>
-
-                        </div>
-
-
-                    </div>
-
-
-
-                    <!-- =========================================== -->
-                    <!-- TITLE -->
-                    <!-- =========================================== -->
-
-                    <h3>
-
-                        {{
-                        blog.title
-                        }}
-
-                    </h3>
-
-
-
-                    <!-- =========================================== -->
-                    <!-- EXCERPT -->
-                    <!-- =========================================== -->
-
-                    <p>
-
-                        {{
-                        blog.excerpt
-                        }}
-
-                    </p>
-
-
-
-                    <!-- =========================================== -->
-                    <!-- FOOTER -->
-                    <!-- =========================================== -->
-
-                    <div class="blog-card-footer">
-
-
-
-                        <button type="button" class="read-btn" (click)="
-                                $event.stopPropagation();
-                                readBlog(blog.blogId)
-                            ">
-                            Read
-                        </button>
-
-
-                    </div>
-
-
-                </article>
-
-
-
-                <!-- ================================================= -->
-                <!-- NO PUBLISHED BLOGS -->
-                <!-- ================================================= -->
-
-                <div *ngIf="filteredBlogs.length === 0" style="
+        <article
+            class="blog-card"
+            *ngFor="let blog of filteredBlogs"
+            (click)="readBlog(blog.blogId)"
+        >
+
+            <!-- =========================================== -->
+            <!-- COVER IMAGE -->
+            <!-- =========================================== -->
+            <div
+                *ngIf="blog.coverImageUrl"
+                style="
+                    width: 100%;
+                    height: 190px;
+                    margin-bottom: 16px;
+                    overflow: hidden;
+                    border-radius: 12px;
+                "
+            >
+
+                <img
+                    [src]="blog.coverImageUrl"
+                    [alt]="blog.title"
+                    style="
                         width: 100%;
-                        padding: 40px 20px;
-                        text-align: center;
-                    ">
+                        height: 100%;
+                        object-fit: cover;
+                        display: block;
+                    "
+                >
 
-                    <h3>
-                        No published blogs found
-                    </h3>
+            </div>
 
-                    <p>
-                        There are no blogs matching your search or category.
-                    </p>
+
+            <!-- =========================================== -->
+            <!-- AUTHOR -->
+            <!-- =========================================== -->
+            <div class="author">
+
+                <div class="author-avatar">
+                    {{ getAuthorInitial(blog.authorName) }}
+                </div>
+
+
+                <div class="author-info">
+
+                    <span
+                        class="author-name"
+                        routerLink="/userprofile"
+                        (click)="$event.stopPropagation()"
+                    >
+                        {{ blog.authorName || 'User' }}
+                    </span>
+
+                    <span class="read-time">
+                        {{ getReadTime(blog.wordCount) }}
+                        min read
+                    </span>
 
                 </div>
 
 
+                <div class="blog-card-header">
+
+                    <span class="blog-category">
+                        {{ blog.categoryName || 'General' }}
+                    </span>
+
+                    <span class="blog-date">
+                        {{ formatDate(blog.publishedAt) }}
+                    </span>
+
+                </div>
+
             </div>
 
-        </section>
+
+            <!-- =========================================== -->
+            <!-- TITLE -->
+            <!-- =========================================== -->
+            <h3>
+                {{ blog.title }}
+            </h3>
+
+
+            <!-- =========================================== -->
+            <!-- EXCERPT -->
+            <!-- =========================================== -->
+            <p>
+                {{ blog.excerpt }}
+            </p>
+
+
+            <!-- =========================================== -->
+            <!-- FOOTER -->
+            <!-- =========================================== -->
+            <div class="blog-card-footer">
+
+                <button
+                    type="button"
+                    class="read-btn"
+                    (click)="
+                        $event.stopPropagation();
+                        readBlog(blog.blogId)
+                    "
+                >
+                    Read
+                </button>
+
+            </div>
+
+        </article>
+
+
+        <!-- ================================================= -->
+        <!-- NO BLOGS AFTER FILTER / SEARCH -->
+        <!-- ================================================= -->
+        <div
+            *ngIf="filteredBlogs.length === 0"
+            style="
+                width: 100%;
+                padding: 40px 20px;
+                text-align: center;
+            "
+        >
+
+            <h3>
+                No published blogs found
+            </h3>
+
+            <p>
+                There are no blogs matching your search or category.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
 
 
     </main>
@@ -374,62 +298,153 @@
         <!-- COMMUNITY FEEDBACK -->
         <!-- ================================================= -->
 
-        <div class="community-feedback">
+      <!-- ================================================= -->
+<!-- COMMUNITY FEEDBACK -->
+<!-- ================================================= -->
+
+<div class="community-feedback">
+
+    <div class="feedback-header">
+
+        <div>
+
+            <h3>
+                Community Feedback
+            </h3>
+
+            <p>
+                What other users are saying
+            </p>
+
+        </div>
+
+        <span class="feedback-icon">
+            ★
+        </span>
+
+    </div>
 
 
-            <div class="feedback-header">
+    <!-- ================================================= -->
+    <!-- RECENT FEEDBACK -->
+    <!-- ================================================= -->
 
-                <div>
+    <div
+        class="community-feedback-list"
+        *ngIf="feedbacks.length > 0"
+    >
 
-                    <h3>
-                        Community Feedback
-                    </h3>
+        <div
+            class="community-feedback-item"
+            *ngFor="let feedback of feedbacks"
+        >
 
-                    <p>
-                        What other users are saying
-                    </p>
+            <!-- USER -->
+
+            <div class="feedback-user">
+
+                <div class="feedback-avatar">
+
+                    U
 
                 </div>
 
 
-                <span class="feedback-icon">
-                    ★
-                </span>
+                <div class="feedback-user-info">
+
+                    <strong>
+
+                        User {{ feedback.userId }}
+
+                    </strong>
+
+                    <span>
+
+                        {{ formatDate(feedback.createdAt) }}
+
+                    </span>
+
+                </div>
 
             </div>
 
 
-            <!--
-                No dummy feedback is displayed here.
-                Feedback can be connected when the backend
-                feedback API/DTO is available.
-            -->
+            <!-- RATING -->
 
-            <div style="
-                    padding: 15px 0;
-                    text-align: center;
-                ">
+            <div class="feedback-rating">
 
-                <p>
-                    No community feedback available yet.
-                </p>
+                <ng-container
+                    *ngFor="let star of [1,2,3,4,5]"
+                >
+
+                    <span>
+
+                        {{ star <= feedback.rating ? '★' : '☆' }}
+
+                    </span>
+
+                </ng-container>
 
             </div>
 
 
-            <button type="button" class="view-feedback-btn" routerLink="/feedback">
+            <!-- SUBJECT -->
 
-                View All Feedback
+            <h4>
 
-                <span>
-                    →
-                </span>
+                {{ feedback.subject }}
 
-            </button>
+            </h4>
 
+
+            <!-- MESSAGE -->
+
+            <p>
+
+                {{ feedback.message }}
+
+            </p>
 
         </div>
 
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- NO FEEDBACK -->
+    <!-- ================================================= -->
+
+    <div
+        class="no-community-feedback"
+        *ngIf="feedbacks.length === 0"
+    >
+
+        <p>
+            No community feedback available yet.
+        </p>
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- VIEW ALL -->
+    <!-- ================================================= -->
+
+    <button
+        type="button"
+        class="view-feedback-btn"
+        routerLink="/feedback"
+    >
+
+        View All Feedback
+
+        <span>
+            →
+        </span>
+
+    </button>
+
+</div>
 
     </aside>
 

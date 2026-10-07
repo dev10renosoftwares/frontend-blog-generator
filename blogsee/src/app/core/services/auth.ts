@@ -160,6 +160,18 @@ private saveAuthentication(
     (response as any)?.ExpiresAt ??
     '';
 
+  // A successful login as a different account must not retain the previous
+  // account's cached name/profile when this API response omits those fields.
+  const previousToken = localStorage.getItem('accessToken');
+  if (accessToken && previousToken && accessToken !== previousToken) {
+    ['username', 'userEmail', 'user', 'availableCredits'].forEach((key) =>
+      localStorage.removeItem(key)
+    );
+    this.username = '';
+    this.userEmail = '';
+    this.usernameSubject.next('');
+  }
+
 
   // ============================================================
   // USERNAME
@@ -457,7 +469,19 @@ private saveAuthentication(
 
     this.usernameSubject.next(username);
   }
+getRole(): string {
+  const saved = this.getUser();
+  const data = saved?.data ?? saved;
+  const user = data?.user ?? data?.User ?? data;
 
+  return String(
+    user?.role ??
+    user?.Role ??
+    data?.role ??
+    data?.Role ??
+    ''
+  ).trim();
+}
   updateStoredCredits(credits: number): void {
     const value = Number(credits);
 

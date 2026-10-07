@@ -51,8 +51,8 @@
 
 button {
   border: none;
-  margin-top:90px;
-  margin-left: 18px;
+  margin-top: 0;
+  margin-left: 0;
 
   
 
@@ -64,6 +64,11 @@ button {
   align-items: center;
   margin-top: 0px;
   flex-shrink: 0;
+}
+
+.home-nav-btn {
+  margin-top: 90px;
+  margin-left: 18px;
 }
 
 /* =====================================================
@@ -196,6 +201,15 @@ button {
 
 @media (max-width: 600px) {
   .home-nav-btn {
+    margin-top: 74px;
+    margin-left: 8px;
+  }
+
+  .blog-generator-card {
+    width: min(100%, 620px);
+    margin: 0 auto;
+  }
+  .home-nav-btn {
     min-width: 155px;
     padding: 8px 10px 8px 8px;
   }
@@ -219,7 +233,7 @@ button {
   max-width: 1050px;
   
 
-  margin: 10px auto;
+  margin: 130px auto;
 
  padding: 80px 45px 60px;
 
@@ -252,9 +266,9 @@ button {
   background:
     linear-gradient(
       90deg,
-      #31558f,
-      #667eea,
-      #3b82c4
+     #7655d9,
+      #7655d9,
+      #7655d9
     );
 }
 
@@ -414,12 +428,12 @@ button {
 .language-selector select:hover {
   background-color: #ffffff;
 
-  border-color: #aebbd0;
+  border-color:#7655d9;
 }
 
 
 .language-selector select:focus {
-  border-color: #5475ad;
+  border-color: #7655d9;
 
   box-shadow:
     0 0 0 3px rgba(84, 117, 173, 0.12);
@@ -533,7 +547,7 @@ button {
 .form-group select:focus {
   background: #ffffff;
 
-  border-color: #5475ad;
+  border-color: #7655d9;
 
   box-shadow:
     0 0 0 3px rgba(84, 117, 173, 0.10);
@@ -589,7 +603,7 @@ button {
 .form-group select option {
   background: #ffffff;
 
-  color: #263248;
+  color: #322648;
 }
 
 
@@ -638,8 +652,8 @@ button {
   background:
     linear-gradient(
       100deg,
-      #31558f,
-      #526fd0
+      #7655d9,
+     #7655d9
     );
 
   box-shadow:
@@ -657,13 +671,13 @@ button {
   transform: translateY(-2px);
 
   box-shadow:
-    0 10px 24px rgba(60, 88, 145, 0.26);
+    0 10px 24px rgba(44, 21, 114, 0.26);
 
   background:
     linear-gradient(
       100deg,
-      #2b4c82,
-      #4c68c7
+      #2d1b5e,
+     #7655d9
     );
 }
 
@@ -697,7 +711,7 @@ button {
 
   text-align: center;
 
-  color: #41608e;
+  color: #7655d9;
 
   background: rgba(82, 111, 208, 0.07);
 
@@ -920,4 +934,51 @@ button {
     max-width: none;
   }
 
+}
+
+.back-btn {
+  position: fixed;
+
+  top: 82px;
+  left: 28px;
+
+  width: 42px;
+  height: 42px;
+
+  border: none;
+  border-radius: 12px;
+
+  background: #ffffff;
+
+  color: #6d28d9;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 4px 15px rgba(91, 33, 182, 0.12);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+
+  z-index: 20;
+}
+
+.back-btn:hover {
+  transform: translateX(-3px);
+
+  background: #f5f0ff;
+
+  box-shadow:
+    0 7px 20px rgba(91, 33, 182, 0.18);
+}
+
+.back-arrow {
+  font-size: 24px;
+  line-height: 1;
 }

@@ -1,66 +1,92 @@
-import { Component } from '@angular/core';
+import { IonContent } from '@ionic/angular';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { IssueService } from '../core/services/issue';
+
+import { CreateIssueDto } from '../ServiceModels/v1/Issue/CreateIssueDto';
+import { IssueDto } from '../ServiceModels/v1/Issue/IssueDto';
+import { UpdateIssueDto } from '../ServiceModels/v1/Issue/UpdateIssueDto';
+import { IssueStatus } from '../Enums_TypeScript/IssueStatus';
+
+
 interface Query {
+
   id: string;
+
+  issueId: number;
+
   title: string;
+
   description: string;
+
   status: 'Pending' | 'In-progress' | 'Resolved' | 'Reach Soon';
+
   date: string;
+
 }
 
+
 @Component({
+
   selector: 'app-raise-query',
+
   standalone: true,
 
   imports: [
+    IonContent,
     CommonModule,
     FormsModule
   ],
 
   templateUrl: './raise-query.html',
-  styleUrl: './raise-query.css'
-})
-export class RaiseQueryComponent {
 
-  /* ========================= */
-  /* MODALS */
-  /* ========================= */
+  styleUrl: './raise-query.css'
+
+})
+
+
+export class RaiseQueryComponent implements OnInit {
+
+
+  /* =========================================
+     MODALS
+  ========================================= */
 
   showModal = false;
 
   showDeleteModal = false;
 
 
-  /* ========================= */
-  /* EDIT */
-  /* ========================= */
+  /* =========================================
+     EDIT
+  ========================================= */
 
   isEditing = false;
 
-  editingQueryId: string | null = null;
+  editingQueryId: number | null = null;
 
 
-  /* ========================= */
-  /* DELETE */
-  /* ========================= */
+  /* =========================================
+     DELETE
+  ========================================= */
 
   queryToDelete: Query | null = null;
 
 
-  /* ========================= */
-  /* SEARCH / FILTER */
-  /* ========================= */
+  /* =========================================
+     SEARCH / FILTER
+  ========================================= */
 
   searchText = '';
 
   selectedStatus = 'All';
 
 
-  /* ========================= */
-  /* FORM */
-  /* ========================= */
+  /* =========================================
+     FORM
+  ========================================= */
 
   newQuery = {
 
@@ -71,89 +97,112 @@ export class RaiseQueryComponent {
   };
 
 
-  /* ========================= */
-  /* QUERIES */
-  /* ========================= */
+  /* =========================================
+     QUERIES
+  ========================================= */
 
-  queries: Query[] = [
+  queries: Query[] = [];
 
-    {
-      id: 'QRY-1024',
-      title: 'Unable to generate blog',
-      description:
-        'I am getting an error whenever I try to generate a new blog.',
-     
-      status: 'In-progress',
-      date: 'Aug 18, 2026'
-    },
 
-    {
-      id: 'QRY-1024',
-      title: 'Unable to generate blog',
-      description:
-        'I am getting an error whenever I try to generate a new blog.',
-     
-      status: 'Pending',
-      date: 'Aug 18, 2026'
-    },
-    {
-      id: 'QRY-1004',
-      title: 'Unable to generate blog',
-      description:
-        'I am getting an error whenever I try to generate a new blog.',
-     
-      status: 'In-progress',
-      date: 'Aug 19, 2026'
-    },
+  constructor(
+    private issueService: IssueService
+  ) {}
 
-    {
-      id: 'QRY-1018',
-      title: 'Credits deducted incorrectly',
-      description:
-        'My credits were deducted even though the blog was not generated.',
-     
-      status: 'Resolved',
-      date: 'Aug 15, 2026'
-    },
 
-    {
-      id: 'QRY-1009',
-      title: 'Unable to change profile picture',
-      description:
-        'My profile picture is not updating after uploading a new image.',
-   
-      status: 'Reach Soon',
-      date: 'Aug 12, 2026'
-    },
+  /* =========================================
+     INITIALIZE
+  ========================================= */
 
-    {
-      id: 'QRY-1003',
-      title: 'Blog generation taking too long',
-      description:
-        'The blog generator has been processing my request for a long time.',
-     
-      status: 'Resolved',
-      date: 'Aug 10, 2026'
-    },
+  ngOnInit(): void {
 
-    {
-      id: 'QRY-0998',
-      title: 'Credits not showing correctly',
-      description:
-        'My available credits are not displaying correctly on my dashboard.',
-      
-      status: 'Pending',
-      date: 'Aug 08, 2026'
-    }
+    this.loadIssues();
 
-  ];
+  }
+
+
+  /* =========================================
+     GET ALL ISSUES
+  ========================================= */
+
+  loadIssues(): void {
+
+    this.issueService.getIssues().subscribe({
+
+      next: (issues: IssueDto[]) => {
+
+        this.queries = [];
+
+        if (!issues) {
+
+          return;
+
+        }
+
+        for (const issue of issues) {
+
+          this.queries.push(
+            this.convertIssueToQuery(issue)
+          );
+
+        }
+
+      },
+
+      error: (error) => {
+
+        console.error(
+          'Error loading issues:',
+          error
+        );
+
+      }
+
+    });
+
+  }
+
+
+  /* =========================================
+     CONVERT API DATA FOR EXISTING HTML
+  ========================================= */
+
+  convertIssueToQuery(
+    issue: IssueDto
+  ): Query {
+
+    return {
+
+      id: `QRY-${issue.issueId}`,
+
+      issueId: issue.issueId,
+
+      title: issue.subject,
+
+      description: issue.description,
+
+      status: this.convertStatus(issue.status),
+
+      date: this.formatDate(issue.createdAt)
+
+    };
+
+  }
+
+
+  /* =========================================
+     BACK
+  ========================================= */
 
   goBack(): void {
+
     window.history.back();
+
   }
-  /* ========================= */
-  /* OPEN NEW QUERY */
-  /* ========================= */
+
+
+  /* =========================================
+     OPEN NEW QUERY
+  ========================================= */
 
   openQueryModal(): void {
 
@@ -174,17 +223,17 @@ export class RaiseQueryComponent {
   }
 
 
-  /* ========================= */
-  /* EDIT QUERY */
-  /* ========================= */
+  /* =========================================
+     EDIT QUERY
+  ========================================= */
 
-  editQuery(query: Query): void {
-
-    console.log('Editing query:', query);
+  editQuery(
+    query: Query
+  ): void {
 
     this.isEditing = true;
 
-    this.editingQueryId = query.id;
+    this.editingQueryId = query.issueId;
 
     this.newQuery = {
 
@@ -199,9 +248,9 @@ export class RaiseQueryComponent {
   }
 
 
-  /* ========================= */
-  /* CLOSE MODAL */
-  /* ========================= */
+  /* =========================================
+     CLOSE MODAL
+  ========================================= */
 
   closeQueryModal(): void {
 
@@ -222,16 +271,22 @@ export class RaiseQueryComponent {
   }
 
 
-  /* ========================= */
-  /* SUBMIT / UPDATE */
-  /* ========================= */
+  /* =========================================
+     SUBMIT QUERY
+  ========================================= */
 
   submitQuery(): void {
 
+    const title =
+      this.newQuery.title.trim();
+
+    const description =
+      this.newQuery.description.trim();
+
+
     if (
-      !this.newQuery.title.trim() ||
- 
-      !this.newQuery.description.trim()
+      !title ||
+      !description
     ) {
 
       return;
@@ -239,78 +294,132 @@ export class RaiseQueryComponent {
     }
 
 
-    /* EDIT */
+    /* =====================================
+       UPDATE EXISTING ISSUE
+    ===================================== */
 
     if (
       this.isEditing &&
-      this.editingQueryId
+      this.editingQueryId !== null
     ) {
 
-      const index =
-        this.queries.findIndex(
-          query =>
-            query.id === this.editingQueryId
-        );
+      const updateData: UpdateIssueDto = {
 
+        subject: title,
 
-      if (index !== -1) {
-
-        this.queries[index] = {
-
-          ...this.queries[index],
-
-          title: this.newQuery.title,
-
-          description: this.newQuery.description
-
-        };
-
-      }
-
-    }
-
-
-    /* CREATE */
-
-    else {
-
-      const newQuery: Query = {
-
-        id:
-          `QRY-${1000 + this.queries.length + 1}`,
-
-        title:
-          this.newQuery.title,
-
-        description:
-          this.newQuery.description,
-
-        status:
-          'Pending',
-
-        date:
-          this.getCurrentDate()
+        description: description
 
       };
 
 
-      this.queries.unshift(newQuery);
+      this.issueService.updateIssue(
+
+        this.editingQueryId,
+
+        updateData
+
+      ).subscribe({
+
+        next: (updatedIssue: IssueDto) => {
+
+          const index =
+            this.queries.findIndex(
+
+              query =>
+                query.issueId ===
+                this.editingQueryId
+
+            );
+
+
+          if (index !== -1) {
+
+            this.queries[index] =
+              this.convertIssueToQuery(
+                updatedIssue
+              );
+
+          }
+
+
+          this.closeQueryModal();
+
+        },
+
+        error: (error) => {
+
+          console.error(
+            'Error updating issue:',
+            error
+          );
+
+        }
+
+      });
+
+
+      return;
 
     }
 
 
-    this.closeQueryModal();
+    /* =====================================
+       CREATE NEW ISSUE
+    ===================================== */
+
+    const createData: CreateIssueDto = {
+
+      subject: title,
+
+      description: description
+
+    };
+
+
+    this.issueService.createIssue(
+
+      createData
+
+    ).subscribe({
+
+      next: (createdIssue: IssueDto) => {
+
+        const query =
+          this.convertIssueToQuery(
+            createdIssue
+          );
+
+
+        this.queries.unshift(
+          query
+        );
+
+
+        this.closeQueryModal();
+
+      },
+
+      error: (error) => {
+
+        console.error(
+          'Error creating issue:',
+          error
+        );
+
+      }
+
+    });
 
   }
 
 
-  /* ========================= */
-  /* DELETE CONFIRMATION */
-  /* ========================= */
+  /* =========================================
+     DELETE CONFIRMATION
+  ========================================= */
 
-  confirmDelete(query: Query): void {
-
-    console.log('Delete requested:', query);
+  confirmDelete(
+    query: Query
+  ): void {
 
     this.queryToDelete = query;
 
@@ -319,9 +428,9 @@ export class RaiseQueryComponent {
   }
 
 
-  /* ========================= */
-  /* DELETE */
-  /* ========================= */
+  /* =========================================
+     DELETE ISSUE
+  ========================================= */
 
   deleteQuery(): void {
 
@@ -332,24 +441,50 @@ export class RaiseQueryComponent {
     }
 
 
-    this.queries =
-      this.queries.filter(
-        query =>
-          query.id !==
-          this.queryToDelete!.id
-      );
+    const issueId =
+      this.queryToDelete.issueId;
 
 
-    this.queryToDelete = null;
+    this.issueService.deleteIssue(
 
-    this.showDeleteModal = false;
+      issueId
+
+    ).subscribe({
+
+      next: () => {
+
+        this.queries =
+          this.queries.filter(
+
+            query =>
+              query.issueId !== issueId
+
+          );
+
+
+        this.queryToDelete = null;
+
+        this.showDeleteModal = false;
+
+      },
+
+      error: (error) => {
+
+        console.error(
+          'Error deleting issue:',
+          error
+        );
+
+      }
+
+    });
 
   }
 
 
-  /* ========================= */
-  /* CANCEL DELETE */
-  /* ========================= */
+  /* =========================================
+     CANCEL DELETE
+  ========================================= */
 
   cancelDelete(): void {
 
@@ -360,125 +495,251 @@ export class RaiseQueryComponent {
   }
 
 
-  /* ========================= */
-  /* FILTER */
-  /* ========================= */
+  /* =========================================
+     FILTER
+  ========================================= */
 
-  filterQueries(status: string): void {
+  filterQueries(
+    status: string
+  ): void {
 
     this.selectedStatus = status;
 
   }
 
 
-  /* ========================= */
-  /* SEARCH + FILTER */
-  /* ========================= */
+  /* =========================================
+     SEARCH + FILTER
+  ========================================= */
 
   filteredQueries(): Query[] {
 
-    return this.queries.filter(query => {
+    return this.queries.filter(
 
-      const matchesStatus =
-        this.selectedStatus === 'All' ||
-        query.status === this.selectedStatus;
+      query => {
 
+        const matchesStatus =
 
-      const search =
-        this.searchText
-          .toLowerCase()
-          .trim();
+          this.selectedStatus === 'All' ||
 
-
-      const matchesSearch =
-        query.title
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        query.description
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        query.id
-          .toLowerCase()
-          .includes(search);
+          query.status ===
+          this.selectedStatus;
 
 
-      return (
-        matchesStatus &&
-        matchesSearch
-      );
+        const search =
+          this.searchText
+            .toLowerCase()
+            .trim();
 
-    });
+
+        const matchesSearch =
+
+          query.title
+            .toLowerCase()
+            .includes(search)
+
+          ||
+
+          query.description
+            .toLowerCase()
+            .includes(search)
+
+          ||
+
+          query.id
+            .toLowerCase()
+            .includes(search);
+
+
+        return (
+          matchesStatus &&
+          matchesSearch
+        );
+
+      }
+
+    );
 
   }
 
 
-  /* ========================= */
-  /* STATUS CLASS */
-  /* ========================= */
+  /* =========================================
+     API STATUS → UI STATUS
+  ========================================= */
 
-  getStatusClass(status: string): string {
+  convertStatus(
+    status: IssueStatus
+  ):
+    'Pending' |
+    'In-progress' |
+    'Resolved' |
+    'Reach Soon' {
 
-    if (status === 'Pending') {
+    if (
+      status === IssueStatus.Pending
+    ) {
+
+      return 'Pending';
+
+    }
+
+
+    if (
+      status === IssueStatus.InProgress
+    ) {
+
+      return 'In-progress';
+
+    }
+
+
+    if (
+      status === IssueStatus.Resolved
+    ) {
+
+      return 'Resolved';
+
+    }
+
+
+    if (
+      status === IssueStatus.Closed
+    ) {
+
+      return 'Reach Soon';
+
+    }
+
+
+    return 'Pending';
+
+  }
+
+
+  /* =========================================
+     STATUS CLASS
+  ========================================= */
+
+  getStatusClass(
+    status: string
+  ): string {
+
+    if (
+      status === 'Pending'
+    ) {
 
       return 'pending';
 
     }
 
-    if (status === 'In-progress') {
+
+    if (
+      status === 'In-progress'
+    ) {
 
       return 'In-progress';
 
     }
-    if (status === 'Resolved') {
+
+
+    if (
+      status === 'Resolved'
+    ) {
 
       return 'resolved';
 
     }
 
-    if (status === 'Reach Soon') {
+
+    if (
+      status === 'Reach Soon'
+    ) {
 
       return 'Reach Soon';
 
     }
+
 
     return '';
 
   }
 
 
-  /* ========================= */
-  /* COUNT */
-  /* ========================= */
+  /* =========================================
+     COUNT
+  ========================================= */
 
-  getCount(status: string): number {
+  getCount(
+    status: string
+  ): number {
 
-    return this.queries.filter(
-      query =>
+    let count = 0;
+
+
+    for (
+      const query of this.queries
+    ) {
+
+      if (
         query.status === status
-    ).length;
+      ) {
+
+        count++;
+
+      }
+
+    }
+
+
+    return count;
 
   }
 
 
-  /* ========================= */
-  /* DATE */
-  /* ========================= */
+  /* =========================================
+     FORMAT DATE
+  ========================================= */
 
-  getCurrentDate(): string {
+  formatDate(
+    date: string
+  ): string {
 
-    return new Date().toLocaleDateString(
+    if (!date) {
+
+      return '';
+
+    }
+
+
+    const parsedDate =
+      new Date(date);
+
+
+    if (
+      isNaN(
+        parsedDate.getTime()
+      )
+    ) {
+
+      return date;
+
+    }
+
+
+    return parsedDate.toLocaleDateString(
+
       'en-US',
+
       {
+
         month: 'short',
+
         day: 'numeric',
+
         year: 'numeric'
+
       }
+
     );
 
   }

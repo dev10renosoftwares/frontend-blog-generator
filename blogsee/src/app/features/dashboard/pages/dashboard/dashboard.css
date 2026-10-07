@@ -1659,3 +1659,841 @@
     }
 
 }
+/* =========================================================
+   RESPONSIVE — TABLET
+========================================================= */
+
+@media (max-width: 1150px) {
+
+    .dashboard-container {
+        grid-template-columns:
+            210px
+            minmax(0, 1fr)
+            260px;
+    }
+
+    .dashboard-content {
+        padding-left: 22px;
+        padding-right: 22px;
+    }
+
+    .trending-panel {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE — SMALL TABLET
+========================================================= */
+
+@media (max-width: 950px) {
+
+    .dashboard-container {
+        grid-template-columns:
+            210px
+            minmax(0, 1fr);
+    }
+
+    /* Hide RIGHT panel */
+    .trending-panel {
+        display: none !important;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE — MOBILE
+========================================================= */
+
+@media (max-width: 700px) {
+
+    /* =====================================================
+       DASHBOARD CONTAINER
+    ===================================================== */
+
+    .dashboard-container {
+        display: block !important;
+
+        width: 100% !important;
+
+        height: calc(100vh - 64px);
+
+        margin-top: 64px;
+
+        overflow: hidden;
+
+        box-sizing: border-box;
+    }
+
+
+    /* =====================================================
+       HIDE LEFT SIDEBAR
+       IMPORTANT: the actual dashboard element is
+       <app-sidebar>, not .sidebar
+    ===================================================== */
+
+    app-sidebar {
+        display: none !important;
+    }
+
+
+    /* Also hide it if the internal sidebar is fixed */
+    app-sidebar .sidebar {
+        display: none !important;
+    }
+
+
+    /* =====================================================
+       HIDE RIGHT TRENDING PANEL
+    ===================================================== */
+
+    .trending-panel {
+        display: none !important;
+    }
+
+
+    /* =====================================================
+       MAIN CONTENT
+    ===================================================== */
+
+    .dashboard-content {
+        display: block;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
+        height: 100%;
+
+        margin: 0 !important;
+
+        padding:
+            18px
+            15px
+            90px !important;
+
+        box-sizing: border-box;
+
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+
+    /* =====================================================
+       SEARCH BAR
+    ===================================================== */
+
+    .search-bar {
+        width: 100% !important;
+        max-width: none !important;
+
+        height: 44px;
+
+        margin: 4px 0 0 !important;
+
+        box-sizing: border-box;
+    }
+
+
+    .search-bar input {
+        font-size: 13px;
+    }
+
+
+    /* =====================================================
+       CATEGORIES
+    ===================================================== */
+
+    .categories-section {
+        width: 100%;
+
+        margin-top: 18px;
+        margin-bottom: 20px;
+    }
+
+
+    .categories-list {
+        display: flex;
+
+        width: 100%;
+
+        gap: 8px;
+
+        overflow-x: auto;
+        overflow-y: hidden;
+
+        padding:
+            3px
+            2px
+            8px;
+
+        scrollbar-width: none;
+
+        -webkit-overflow-scrolling: touch;
+    }
+
+
+    .categories-list::-webkit-scrollbar {
+        display: none;
+    }
+
+
+    .category-btn {
+        flex: 0 0 auto;
+
+        padding: 8px 14px;
+
+        font-size: 11px;
+    }
+
+
+    /* =====================================================
+       BLOG SECTION
+    ===================================================== */
+
+    .blog-section {
+        width: 100%;
+    }
+
+
+    .blog-grid {
+        width: 100%;
+
+        gap: 14px;
+    }
+
+
+    /* =====================================================
+       BLOG CARD
+    ===================================================== */
+
+    .blog-card {
+        width: 100% !important;
+        max-width: 100% !important;
+
+        padding: 16px;
+
+        margin: 0;
+
+        box-sizing: border-box;
+
+        border-radius: 13px;
+    }
+
+
+    /* =====================================================
+       BLOG IMAGE
+    ===================================================== */
+
+    .blog-card > div[style] {
+        width: 100% !important;
+
+        height: 170px !important;
+
+        margin-bottom: 15px !important;
+
+        border-radius: 11px !important;
+    }
+
+
+    /* =====================================================
+       BLOG TITLE
+    ===================================================== */
+
+    .blog-card h3 {
+        font-size: 19px;
+
+        line-height: 1.35;
+
+        margin-top: 13px;
+    }
+
+
+    /* =====================================================
+       BLOG EXCERPT
+    ===================================================== */
+
+    .blog-card p {
+        font-size: 12px;
+
+        line-height: 1.6;
+
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+    }
+
+
+    /* =====================================================
+       AUTHOR
+    ===================================================== */
+
+    .author {
+        gap: 9px;
+    }
+
+
+    .author-avatar {
+        width: 39px;
+        height: 39px;
+    }
+
+
+    .author-name {
+        font-size: 12px;
+    }
+
+
+    .read-time {
+        font-size: 10px;
+    }
+
+
+    /* =====================================================
+       CATEGORY / DATE
+    ===================================================== */
+
+    .blog-card-header {
+        gap: 5px;
+    }
+
+
+    .blog-category {
+        padding: 4px 7px;
+
+        font-size: 9px;
+    }
+
+
+    .blog-date {
+        display: none;
+    }
+
+
+    /* =====================================================
+       READ BUTTON
+    ===================================================== */
+
+    .read-btn {
+        padding: 7px 11px;
+
+        font-size: 10px;
+    }
+
+
+    /* =====================================================
+       NO BLOGS
+    ===================================================== */
+
+    .no-blogs {
+        padding: 35px 15px;
+    }
+
+
+    /* =====================================================
+       MOBILE BOTTOM NAV
+    ===================================================== */
+
+    .mobile-bottom-nav {
+        display: flex !important;
+
+        position: fixed !important;
+
+        left: 0 !important;
+        bottom: 0 !important;
+
+        width: 100% !important;
+        height: 68px !important;
+
+        z-index: 9999 !important;
+
+        background: #ffffff;
+
+        border-top: 1px solid #e9e5f5;
+
+        box-shadow:
+            0 -5px 20px rgba(80, 50, 150, 0.08);
+
+        align-items: center;
+        justify-content: space-around;
+    }
+}
+
+
+/* =========================================================
+   VERY SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+
+    .dashboard-content {
+        padding-left: 11px !important;
+        padding-right: 11px !important;
+        padding-bottom: 90px !important;
+    }
+
+
+    .blog-card {
+        padding: 14px;
+    }
+
+
+    .blog-card > div[style] {
+        height: 150px !important;
+    }
+
+
+    .blog-card h3 {
+        font-size: 18px;
+    }
+
+
+    .blog-card p {
+        font-size: 12px;
+    }
+
+
+    .author-avatar {
+        width: 37px;
+        height: 37px;
+    }
+}
+/* =========================================================
+   COMMUNITY FEEDBACK
+   ========================================================= */
+
+.community-feedback {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 18px;
+
+    background: rgba(255, 255, 255, 0.92);
+
+    border: 1px solid rgba(124, 58, 237, 0.12);
+
+    box-shadow:
+        0 8px 25px rgba(76, 29, 149, 0.07);
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   FEEDBACK HEADER
+   ========================================================= */
+
+.feedback-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    margin-bottom: 18px;
+}
+
+
+.feedback-header h3 {
+    margin: 0;
+
+    font-size: 18px;
+    font-weight: 700;
+
+    color: #1f2937;
+}
+
+
+.feedback-header p {
+    margin: 5px 0 0;
+
+    font-size: 12px;
+    line-height: 1.4;
+
+    color: #8b8798;
+}
+
+
+.feedback-icon {
+    width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background: rgba(124, 58, 237, 0.10);
+
+    color: #7c3aed;
+
+    font-size: 17px;
+}
+
+
+/* =========================================================
+   FEEDBACK LIST
+   ========================================================= */
+
+.community-feedback-list {
+    display: flex;
+    flex-direction: column;
+
+    gap: 12px;
+}
+
+
+/* =========================================================
+   INDIVIDUAL FEEDBACK
+   ========================================================= */
+
+.community-feedback-item {
+    padding: 14px;
+
+    border-radius: 14px;
+
+    background: #faf9ff;
+
+    border: 1px solid rgba(124, 58, 237, 0.08);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+
+.community-feedback-item:hover {
+    transform: translateY(-2px);
+
+    border-color: rgba(124, 58, 237, 0.18);
+
+    box-shadow:
+        0 7px 18px rgba(124, 58, 237, 0.08);
+}
+
+
+/* =========================================================
+   USER INFORMATION
+   ========================================================= */
+
+.feedback-user {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    min-width: 0;
+}
+
+
+/* =========================================================
+   USER AVATAR
+   ========================================================= */
+
+.feedback-avatar {
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            135deg,
+            #7c3aed,
+            #a855f7
+        );
+
+    color: #ffffff;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    box-shadow:
+        0 4px 10px rgba(124, 58, 237, 0.20);
+}
+
+
+/* =========================================================
+   USER DETAILS
+   ========================================================= */
+
+.feedback-user-info {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 2px;
+}
+
+
+.feedback-user-info strong {
+    display: block;
+
+    max-width: 145px;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+    white-space: nowrap;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    color: #29243a;
+}
+
+
+.feedback-user-info span {
+    font-size: 10px;
+
+    color: #9691a3;
+}
+
+
+/* =========================================================
+   RATING
+   ========================================================= */
+
+.feedback-rating {
+    display: flex;
+    align-items: center;
+
+    gap: 1px;
+
+    margin-top: 10px;
+
+    font-size: 13px;
+
+    letter-spacing: 1px;
+}
+
+
+.feedback-rating span {
+    color: #d8d4df;
+
+    transition: color 0.15s ease;
+}
+
+
+.feedback-rating span:not(:empty) {
+    color: #f4b740;
+}
+
+
+/* =========================================================
+   FEEDBACK SUBJECT
+   ========================================================= */
+
+.community-feedback-item h4 {
+    margin: 8px 0 4px;
+
+    font-size: 13px;
+    font-weight: 700;
+
+    line-height: 1.4;
+
+    color: #302a40;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   FEEDBACK MESSAGE
+   ========================================================= */
+
+.community-feedback-item p {
+    margin: 0;
+
+    font-size: 11px;
+    line-height: 1.55;
+
+    color: #777181;
+
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   NO FEEDBACK
+   ========================================================= */
+
+.no-community-feedback {
+    padding: 22px 10px;
+
+    text-align: center;
+
+    border-radius: 12px;
+
+    background: #faf9ff;
+
+    border: 1px dashed rgba(124, 58, 237, 0.15);
+}
+
+
+.no-community-feedback p {
+    margin: 0;
+
+    font-size: 12px;
+
+    color: #918b9e;
+}
+
+
+/* =========================================================
+   VIEW ALL BUTTON
+   ========================================================= */
+
+.view-feedback-btn {
+    width: 100%;
+
+    margin-top: 15px;
+
+    padding: 10px 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: rgba(124, 58, 237, 0.08);
+
+    color: #7c3aed;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+
+.view-feedback-btn span {
+    font-size: 16px;
+
+    transition:
+        transform 0.2s ease;
+}
+
+
+.view-feedback-btn:hover {
+    background: #7c3aed;
+
+    color: #ffffff;
+
+    transform: translateY(-1px);
+}
+
+
+.view-feedback-btn:hover span {
+    transform: translateX(3px);
+}
+
+
+/* =========================================================
+   RIGHT PANEL SCROLL SAFETY
+   ========================================================= */
+
+.trending-panel {
+    min-width: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+
+/* =========================================================
+   SCROLLBAR
+   ========================================================= */
+
+.trending-panel::-webkit-scrollbar {
+    width: 5px;
+}
+
+
+.trending-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+
+.trending-panel::-webkit-scrollbar-thumb {
+    background: rgba(124, 58, 237, 0.20);
+
+    border-radius: 10px;
+}
+
+
+.trending-panel::-webkit-scrollbar-thumb:hover {
+    background: rgba(124, 58, 237, 0.35);
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .community-feedback {
+        padding: 16px;
+    }
+
+
+    .community-feedback-item {
+        padding: 12px;
+    }
+
+}
+
+
+@media (max-width: 768px) {
+
+    .community-feedback {
+        margin-top: 18px;
+
+        padding: 16px;
+
+        border-radius: 16px;
+    }
+
+
+    .feedback-header h3 {
+        font-size: 17px;
+    }
+
+
+    .community-feedback-item {
+        padding: 13px;
+    }
+
+
+    .feedback-user-info strong {
+        max-width: 200px;
+    }
+
+}

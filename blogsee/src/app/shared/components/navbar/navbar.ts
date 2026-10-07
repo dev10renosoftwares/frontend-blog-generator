@@ -41,6 +41,7 @@ import {
 import {
   CreditService
 } from '../../../services/credit';
+import { IonButton } from '@ionic/angular';
 
 
 // =====================================================
@@ -79,7 +80,8 @@ function passwordsMatchValidator(
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    RouterLink
+    RouterLink,
+    IonButton
   ],
 
   templateUrl: './navbar.html',
@@ -121,6 +123,8 @@ export class Navbar
   username = '';
 
   showUserMenu = false;
+  showMobileMenu = false;
+
 
 
   // =====================================================
@@ -329,6 +333,8 @@ export class Navbar
 
     this.showRegister = false;
 
+    this.showMobileMenu = false;
+
     this.loginError = '';
 
   }
@@ -343,6 +349,8 @@ export class Navbar
     this.showRegister = true;
 
     this.showLogin = false;
+
+    this.showMobileMenu = false;
 
     this.registerError = '';
 
@@ -474,7 +482,14 @@ export class Navbar
       });
 
   }
+get isAdmin(): boolean {
+  return this.authService.getRole().toLowerCase() === 'admin';
+}
 
+openAdminPanel(): void {
+  this.showUserMenu = false;
+  this.router.navigate(['/admin']);
+}
 
   // =====================================================
   // REGISTER
@@ -833,10 +848,17 @@ getAvailableCredits(): void {
   // =====================================================
 
   toggleUserMenu(): void {
-
     this.showUserMenu =
       !this.showUserMenu;
 
+  }
+
+  toggleMobileMenu(): void {
+    this.showMobileMenu = !this.showMobileMenu;
+  }
+
+  closeMobileMenu(): void {
+    this.showMobileMenu = false;
   }
 
 
@@ -847,6 +869,7 @@ getAvailableCredits(): void {
   openProfile(): void {
 
     this.showUserMenu = false;
+    this.showMobileMenu = false;
 
     this.router.navigate([
       '/user-dashboard'
@@ -862,6 +885,8 @@ getAvailableCredits(): void {
   logout(): void {
 
     this.authService.logout();
+
+    this.showMobileMenu = false;
 
 
     this.isLoggedIn =

@@ -3,6 +3,11 @@
    ========================================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap');
+@import '@ionic/angular/css/core.css';
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
 
 
 /* =========================================================
@@ -10,6 +15,13 @@
    ========================================================= */
 
 :root {
+    --ion-color-primary: #7655d9;
+    --ion-color-primary-rgb: 118, 85, 217;
+    --ion-color-primary-contrast: #ffffff;
+    --ion-color-primary-contrast-rgb: 255, 255, 255;
+    --ion-color-primary-shade: #684bc0;
+    --ion-color-primary-tint: #8466de;
+    --ion-font-family: 'Inter', sans-serif;
 
     /* ---------- BRAND ---------- */
     --primary: #7655d9;
@@ -156,3 +168,170 @@ button {
 ::-webkit-scrollbar-thumb:hover {
     background: #aeb6c6;
 }
+
+
+/* =========================================================
+   SHARED VIEWPORT SAFEGUARDS
+========================================================= */
+
+app-root {
+    display: block;
+    min-height: 100svh;
+}
+
+ion-app {
+    min-height: 100svh;
+    background: var(--bg-main);
+}
+
+.page-ion-content {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    --overflow: auto;
+    --background: var(--bg-main);
+}
+
+@media (max-width: 768px) {
+    .page-ion-content {
+        --padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Routed screens use Ionic's internal scroll viewport through ion-content.
+   The dashboard keeps its existing dashboard-content scroller. */
+
+img,
+video,
+canvas,
+iframe {
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    html,
+    body {
+        min-width: 320px;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    main,
+    section,
+    article,
+    aside,
+    form,
+    .container,
+    .page-container,
+    .content-container,
+    .main-content,
+    .dashboard-content,
+    [class$="-page"] {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+        max-width: 100%;
+    }
+}
+/* =====================================================
+   GLOBAL RESPONSIVE DESIGN
+===================================================== */
+
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 1024px) {
+
+    .main-content {
+        margin-left: 200px;
+        width: calc(100% - 200px);
+    }
+
+}
+
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 768px) {
+
+    body {
+        overflow-x: hidden;
+    }
+
+    /* Hide desktop sidebar */
+    .sidebar {
+        display: none;
+    }
+
+    /* Main content takes full width */
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100%;
+        padding: 15px;
+    }
+
+    /* Common containers */
+    .container,
+    .page-container,
+    .content-container {
+        width: 100%;
+        max-width: 100%;
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    /* Images */
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    /* Buttons */
+    button {
+        max-width: 100%;
+    }
+
+}
+
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
+@media (max-width: 480px) {
+
+    .main-content {
+        padding: 12px;
+    }
+
+    .container,
+    .page-container,
+    .content-container {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+}
+

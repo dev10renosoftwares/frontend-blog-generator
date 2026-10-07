@@ -1,3 +1,4 @@
+import { IonContent } from '@ionic/angular';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from "@angular/router";
@@ -13,7 +14,8 @@ interface FollowingUser {
 
 @Component({
   selector: 'app-following',
-  imports: [CommonModule, RouterLink],
+  imports: [
+    IonContent,CommonModule, RouterLink],
   templateUrl: './following.html',
   styleUrls: ['./following.css']
 })

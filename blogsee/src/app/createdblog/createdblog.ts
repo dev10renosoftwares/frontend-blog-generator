@@ -1,5 +1,7 @@
+import { IonContent } from '@ionic/angular';
 import {
   Component,
+  ChangeDetectorRef,
   OnInit
 } from '@angular/core';
 
@@ -25,20 +27,8 @@ import {
 } from '../ServiceModels/v1/AIBlog/GenerateImageRequestDto';
 
 import {
-  GenerateImageResponseDto
-} from '../ServiceModels/v1/AIBlog/GenerateImageResponseDto';
-
-import {
-  GenerateTagsResponseDto
-} from '../ServiceModels/v1/AIBlog/GenerateTagsResponseDto';
-
-import {
   RewriteBlogRequestDto
 } from '../ServiceModels/v1/AIBlog/RewriteBlogRequestDto';
-
-import {
-  BlogDetailsDto
-} from '../ServiceModels/v1/Blog/BlogDetailsDto';
 
 import {
   VersionType
@@ -47,357 +37,470 @@ import {
 
 @Component({
   selector: 'app-createdblog',
-
   standalone: true,
-
   imports: [
+    IonContent,
     CommonModule
   ],
-
   templateUrl: './createdblog.html',
-
   styleUrl: './createdblog.css'
 })
+
+
 export class CreatedblogComponent
   implements OnInit {
-
-
   // ============================================================
-  // BLOG
+  // BLOG DATA
   // ============================================================
-
   blog = {
-
     blogId: 0,
-
     title: 'Generated Blog',
-
     content: '',
-
     wordCount: 0,
-
     category: '',
-
     language: '',
-
     excerpt: ''
   };
-
-
   // ============================================================
-  // CONTENT PARAGRAPHS
+  // CONTENT
   // ============================================================
+  contentParagraphs: string[] = [];
 
-  contentParagraphs:
-    string[] = [];
-
-
-  // ============================================================
-  // PAGE MODE
-  // ============================================================
-
-  isExistingBlogView =
-    false;
-
-  isEditMode =
-    false;
+  // VIEW / EDIT MODE
+  isExistingBlogView = false;
+  isEditMode = false;
 
 
-  // ============================================================
+
   // VERSION
-  // ============================================================
-
-  currentVersion:
-    VersionType =
-      VersionType.Original;
-
+  currentVersion: VersionType =
+    VersionType.Original;
   currentVersionLabel =
     'Original';
 
 
-  // ============================================================
   // IMAGE
   // ============================================================
-
-  imageUrl:
-    string | null = null;
-
-  isGeneratingImage =
-    false;
+  imageUrl: string | null = null;
+  isGeneratingImage = false;
 
 
-  // ============================================================
   // TAGS
-  // ============================================================
-
-  tagsList:
-    string[] = [];
-
-  isGeneratingTags =
-    false;
+  tagsList: string[] = [];
+  isGeneratingTags = false;
 
 
   // ============================================================
   // REWRITE STATES
   // ============================================================
-
-  isRegenerating =
-    false;
-
-  isShortening =
-    false;
-
-  isExpanding =
-    false;
-
+ isRegenerating = false;
+  isShortening = false;
+  isExpanding = false;
 
   // ============================================================
   // DELETE
   // ============================================================
-
-  isDeleting =
-    false;
+  isDeleting = false;
 
 
   // ============================================================
   // BLOG STATUS
   // ============================================================
-
-  isDraft =
-    true;
-
-  isPublished =
-    false;
-
+  isDraft = true;
+  isPublished = false;
 
   // ============================================================
   // LOADING
   // ============================================================
 
-  isLoading =
-    false;
-
-
+  isLoading = false;
   // ============================================================
   // MESSAGE
   // ============================================================
-
-  actionMessage =
-    '';
+  actionMessage = '';
 
 
   // ============================================================
   // CONSTRUCTOR
   // ============================================================
-
   constructor(
     private blogService: BlogService,
     private route: ActivatedRoute,
-    private router: Router
-  ) {}
+    private router: Router,
+    private changeDetector: ChangeDetectorRef
+  ) { }
 
 
-  // ============================================================
-  // INIT
-  // ============================================================
+  async ngOnInit(): Promise<void> {
+    const routeId =
+      this.route.snapshot.paramMap.get('id') ??
+      this.route.snapshot.paramMap.get('blogId');
+    const isGeneratedRoute =
+      this.route.snapshot.queryParamMap.get('mode') === 'generated';
+    // ==========================================================
+    // EXISTING BLOG OPENED FROM USER BLOGS
+    // ==========================================================
+    if (routeId && !isGeneratedRoute) {
+      const blogId =
+        Number(routeId);
+      if (
+        !blogId ||
+        blogId <= 0
+      ) {
+        this.actionMessage =
+          'Invalid blog ID.';
+        return;
+      }
 
-ngOnInit(): void {
+     this.isExistingBlogView =
+        true;
 
-  const routeBlogId =
-    Number(
-      this.route.snapshot.paramMap.get(
-        'blogId'
-      )
-    );
+      this.isEditMode =
+        false;
 
+      console.log(
+        'OPENING EXISTING BLOG:',
+        blogId
+      );
 
-  if (
-    !routeBlogId ||
-    routeBlogId <= 0
-  ) {
-
-    this.showMessage(
-      'No blog was found.'
-    );
-
-    return;
-  }
-
-
-  // ============================================================
-  // PAGE MODE
-  // ============================================================
-
-  const mode =
-    this.route.snapshot.queryParamMap.get(
-      'mode'
-    );
-
-  const status =
-    this.route.snapshot.queryParamMap.get(
-      'status'
-    );
+      await this.loadExistingBlog(
+        blogId
+      );
+      return;
+    }
 
 
-  this.isExistingBlogView =
-    mode === 'view' ||
-    mode === 'edit';
+    // ==========================================================
+    // NEWLY GENERATED BLOG
+    // ==========================================================
 
-  this.isEditMode =
-    mode === 'edit';
-
-
-  // ============================================================
-  // STATUS
-  // ============================================================
-
-  if (
-    status === 'published'
-  ) {
-
-    this.isPublished =
-      true;
-
-    this.isDraft =
+    this.isExistingBlogView =
       false;
-
-  }
-
-  else {
-
-    this.isPublished =
+    this.isEditMode =
       false;
-
-    this.isDraft =
-      true;
-
-  }
-
-
-  // ============================================================
-  // IMAGE
-  // ============================================================
-
-  this.imageUrl =
-    this.blogService.getBlogImage(
-      routeBlogId
-    );
-
-
-  // ============================================================
-  // READ BLOG PASSED FROM USER BLOGS
-  // ============================================================
-
-  const navigationState:
-    any =
-      history.state;
-
-
-  const passedBlog:
-    any =
-      navigationState?.blog;
-
-
-  console.log(
-    'BLOG PASSED FROM USER BLOGS:',
-    passedBlog
-  );
-
-
-  /*
-   * THIS IS THE IMPORTANT FIX.
-   *
-   * BlogResponseDto contains the actual content.
-   * We display it immediately.
-   */
-
-  if (
-    passedBlog &&
-    passedBlog.blogId === routeBlogId
-  ) {
-
-    this.blog = {
-
-      blogId:
-        passedBlog.blogId,
-
-      title:
-        passedBlog.title ??
-        'Generated Blog',
-
-      content:
-        passedBlog.content ??
-        '',
-
-      wordCount:
-        passedBlog.wordCount ??
-        0,
-
-      category:
-        this.blog.category ??
-        '',
-
-      language:
-        this.blog.language ??
-        '',
-
-      excerpt:
-        passedBlog.excerpt ??
-        ''
-
-    };
-
-
-    this.updateContentParagraphs();
-
+    const response =
+      this.blogService.getGeneratedBlog();
 
     console.log(
-      'BLOG DISPLAYED IMMEDIATELY FROM ROUTER STATE:',
-      this.blog
+      'GENERATED BLOG RESPONSE:',
+      response
     );
+    if (
+      !response ||
+      (routeId && Number(response.blogId) !== Number(routeId))
+    ) {
+      if (routeId && isGeneratedRoute) {
+        await this.loadGeneratedBlogFromServer(Number(routeId));
+        return;
+      }
 
-  }
-
-
-  // ============================================================
-  // GENERATED BLOG CACHE
-  // ============================================================
-
-  const generatedBlog =
-    this.blogService.getGeneratedBlog();
-
-
-  if (
-    !this.blog.content &&
-    generatedBlog &&
-    generatedBlog.blogId === routeBlogId
-  ) {
-
+      this.actionMessage =
+        'No generated blog found. Please generate a blog first.';
+      return;
+    }
     this.loadGeneratedBlog(
-      generatedBlog
+      response
     );
+  }
 
+
+  private async loadGeneratedBlogFromServer(blogId: number): Promise<void> {
+    try {
+      const data: any = await this.blogService.getBlogDetails(blogId);
+      if (!data) {
+        throw new Error('Generated blog details were empty.');
+      }
+
+      const response: GenerateBlogResponseDto = {
+        blogId: Number(data.blogId ?? data.BlogId ?? blogId),
+        title: data.title ?? data.Title ?? 'Generated Blog',
+        content: data.content ?? data.Content ?? this.blogService.getLocalBlogContent(blogId) ?? '',
+        excerpt: data.excerpt ?? data.Excerpt ?? null,
+        creditsUsed: Number(data.creditsUsed ?? data.CreditsUsed ?? 0),
+        remainingCredits: Number(data.remainingCredits ?? data.RemainingCredits ?? 0)
+      };
+
+      this.blogService.setGeneratedBlog(response);
+      this.loadGeneratedBlog(response);
+      this.changeDetector.detectChanges();
+    } catch (error) {
+      console.error('GENERATED BLOG RESTORE ERROR:', error);
+      this.actionMessage = 'Unable to load the generated blog.';
+      this.changeDetector.detectChanges();
+    }
   }
 
 
   // ============================================================
-  // BACKEND REFRESH
+  // LOAD EXISTING BLOG
   // ============================================================
 
-  this.loadBlogDetails(
-    routeBlogId
-  );
+  private async loadExistingBlog(blogId: number): Promise<void> {
+    this.isLoading =
+      true;
+    try {
+      // --------------------------------------------------------
+      // GET BLOG DETAILS
+      // IMPORTANT:
+      // getBlogDetails() is a Promise.
+      // Do NOT use firstValueFrom().
+      // --------------------------------------------------------
+      const response =
+        await this.blogService.getBlogDetails(
+          blogId
+        );
 
-}
+      console.log(
+        'EXISTING BLOG DETAILS:',
+        response
+      );
+      if (!response) {
+        this.actionMessage =
+          'Unable to load blog.';
+        return;
+      }
+
+
+      // --------------------------------------------------------
+      // NORMALIZE RESPONSE
+      // --------------------------------------------------------
+      const data: any =
+        (response as any)?.data?.blog ??
+        (response as any)?.data?.Blog ??
+        (response as any)?.data ??
+        (response as any)?.Data?.Blog ??
+        (response as any)?.Data ??
+        (response as any)?.blog ??
+        (response as any)?.Blog ??
+        response;
+      if (!data) {
+        this.actionMessage =
+          'Unable to load blog.';
+        return;
+      }
+
+
+      // --------------------------------------------------------
+      // LOAD BLOG OBJECT
+      // --------------------------------------------------------
+      const finalBlogId =
+        Number(
+          data?.blogId ??
+          data?.BlogId ??
+          blogId
+        );
+
+
+      this.blog = {
+        blogId:
+          finalBlogId,
+        title:
+          data?.title ??
+          data?.Title ??
+          'Generated Blog',
+        content:
+          data?.content ??
+          data?.Content ??
+          '',
+        wordCount:
+          Number(
+            data?.wordCount ??
+            data?.WordCount ??
+            0
+          ),
+        category:
+          data?.categoryName ??
+          data?.CategoryName ??
+          data?.category ??
+          data?.Category ??
+          '',
+        language:
+          data?.language ??
+          data?.Language ??
+          '',
+        excerpt:
+          data?.excerpt ??
+          data?.Excerpt ??
+          ''
+      };
+
+
+      // --------------------------------------------------------
+      // FIX WORD COUNT WHEN API RETURNS 0
+      // --------------------------------------------------------
+
+      if (
+        !this.blog.wordCount &&
+        this.blog.content
+      ) {
+
+        this.blog.wordCount =
+          this.calculateWordCount(
+            this.blog.content
+          );
+
+      }
+
+
+      // --------------------------------------------------------
+      // CHECK PUBLISHED STATUS
+      //
+      // getPublishedBlogs() is a Promise now.
+      // --------------------------------------------------------
+
+      const publishedBlogs =
+        await this.blogService.getPublishedBlogs();
+
+
+      let foundAsPublished =
+        false;
+
+
+      if (
+        Array.isArray(
+          publishedBlogs
+        )
+      ) {
+
+        for (
+          const publishedBlog
+          of publishedBlogs
+        ) {
+
+          if (
+            Number(
+              publishedBlog.blogId ??
+              (publishedBlog as any).BlogId ??
+              (publishedBlog as any).id ??
+              (publishedBlog as any).Id
+            ) ===
+            Number(
+              this.blog.blogId
+            )
+          ) {
+
+            foundAsPublished =
+              true;
+
+            break;
+
+          }
+
+        }
+
+      }
+
+
+      // --------------------------------------------------------
+      // SET REAL STATUS
+      // --------------------------------------------------------
+
+      this.isPublished =
+        foundAsPublished ||
+        this.blogService.isBlogPublished(this.blog) ||
+        this.blogService
+          .getLocallyPublishedBlogIds()
+          .includes(this.blog.blogId);
+
+
+      this.isDraft =
+        !this.isPublished;
+
+
+      // --------------------------------------------------------
+      // LOAD SAVED IMAGE
+      // --------------------------------------------------------
+
+      this.imageUrl =
+        this.blogService.getBlogImage(
+          this.blog.blogId
+        );
+
+
+      // --------------------------------------------------------
+      // VERSION
+      // --------------------------------------------------------
+
+      this.setVersion(
+        VersionType.Original
+      );
+
+
+      // --------------------------------------------------------
+      // CONTENT PARAGRAPHS
+      // --------------------------------------------------------
+
+      this.updateContentParagraphs();
+
+
+      this.actionMessage =
+        '';
+
+
+      console.log(
+        'BLOG STATUS:',
+        {
+          blogId:
+            this.blog.blogId,
+
+          isPublished:
+            this.isPublished,
+
+          isDraft:
+            this.isDraft
+        }
+      );
+
+
+      console.log(
+        'FINAL EXISTING BLOG:',
+        this.blog
+      );
+
+    }
+
+    catch (error) {
+
+      console.error(
+        'LOAD EXISTING BLOG ERROR:',
+        error
+      );
+
+
+      this.actionMessage =
+        'Unable to load the blog.';
+
+    }
+
+    finally {
+
+      this.isLoading =
+        false;
+
+      this.changeDetector.detectChanges();
+
+    }
+
+  }
+
 
   // ============================================================
   // LOAD GENERATED BLOG
   // ============================================================
 
   private loadGeneratedBlog(
-    response:
-      GenerateBlogResponseDto
+    response: GenerateBlogResponseDto
   ): void {
+
+    if (!response) {
+
+      return;
+
+    }
+
+    this.isExistingBlogView = false;
+    this.isEditMode = false;
+
 
     this.blog = {
 
@@ -426,6 +529,7 @@ ngOnInit(): void {
       excerpt:
         response.excerpt ??
         ''
+
     };
 
 
@@ -437,22 +541,21 @@ ngOnInit(): void {
     );
 
 
-    /*
-     * Only new generated blogs use
-     * the normal Draft → Publish flow.
-     */
+    // ----------------------------------------------------------
+    // A NEWLY GENERATED BLOG IS A DRAFT
+    // ----------------------------------------------------------
 
-    if (
-      !this.isExistingBlogView
-    ) {
+    this.isDraft =
+      true;
 
-      this.isDraft =
-        true;
+    this.isPublished =
+      false;
 
-      this.isPublished =
-        false;
 
-    }
+    this.imageUrl =
+      this.blogService.getBlogImage(
+        this.blog.blogId
+      );
 
 
     console.log(
@@ -464,155 +567,242 @@ ngOnInit(): void {
 
 
   // ============================================================
-  // LOAD COMPLETE BLOG DETAILS
+  // LOAD BLOG DETAILS
   // ============================================================
 
-private loadBlogDetails(
-  blogId: number
-): void {
+  private async loadBlogDetails(
+    blogId: number
+  ): Promise<void> {
 
-  this.isLoading =
-    true;
-
-
-  this.blogService
-    .getBlogDetails(
+    console.log(
+      'LOADING BLOG DETAILS FOR ID:',
       blogId
-    )
-    .subscribe({
+    );
 
-      next: (
-        response: BlogDetailsDto
-      ) => {
 
-        console.log(
-          'BLOG DETAILS RESPONSE:',
-          response
+    this.isLoading =
+      true;
+
+
+    try {
+
+      const response =
+        await this.blogService.getBlogDetails(
+          blogId
         );
 
 
-        /*
-         * Keep the content we already have.
-         *
-         * Only replace it if the backend actually
-         * returned non-empty content.
-         */
-
-        const currentContent =
-          this.blog.content;
+      console.log(
+        'BLOG DETAILS API RESPONSE:',
+        response
+      );
 
 
-        const backendContent =
-          response?.content ??
-          '';
-
-
-        const finalContent =
-          backendContent.trim().length > 0
-            ? backendContent
-            : currentContent;
-
-
-        this.blog = {
-
-          blogId:
-            response?.blogId ||
-            blogId,
-
-          title:
-            response?.title ||
-            this.blog.title ||
-            'Generated Blog',
-
-          content:
-            finalContent,
-
-          wordCount:
-            response?.wordCount > 0
-              ? response.wordCount
-              : this.calculateWordCount(
-                  finalContent
-                ),
-
-          category:
-            response?.category ||
-            this.blog.category ||
-            '',
-
-          language:
-            this.blog.language ||
-            '',
-
-          excerpt:
-            this.blog.excerpt ||
-            ''
-
-        };
-
-
-        /*
-         * Update content immediately after
-         * the backend response.
-         */
-
-        this.updateContentParagraphs();
-
-
-        this.isLoading =
-          false;
-
-
-        console.log(
-          'FINAL CONTENT:',
-          this.blog.content
-        );
-
-      },
-
-
-      error: (
-        error: any
-      ) => {
+      if (!response) {
 
         console.error(
-          'BLOG DETAILS ERROR:',
-          error
+          'BLOG DETAILS RESPONSE IS EMPTY'
         );
 
 
-        this.isLoading =
-          false;
-
-
-        /*
-         * IMPORTANT:
-         *
-         * If the router already gave us the content,
-         * don't erase it just because the second request
-         * failed.
-         */
-
         if (
-          this.blog.content &&
-          this.blog.content.trim()
+          !this.blog.content ||
+          !this.blog.content.trim()
         ) {
 
-          return;
+          this.showMessage(
+            'Blog details were not found.'
+          );
 
         }
 
 
-        this.showMessage(
-          error?.error?.message ??
-          error?.error?.Message ??
-          'Unable to load blog details.'
-        );
+        return;
 
       }
 
-    });
 
-}
+      const data: any =
+
+        (response as any)?.data?.blog ??
+
+        (response as any)?.data?.Blog ??
+
+        (response as any)?.data ??
+
+        (response as any)?.Data?.Blog ??
+
+        (response as any)?.Data ??
+
+        response;
+
+
+      const backendContent =
+        data?.content ??
+        data?.Content ??
+        '';
+
+
+      const responseBlogId =
+        Number(
+          data?.blogId ??
+          data?.BlogId ??
+          0
+        );
+
+
+      const finalBlogId =
+        responseBlogId > 0
+          ? responseBlogId
+          : blogId;
+
+
+      let finalContent =
+        backendContent;
+
+
+      if (
+        !finalContent ||
+        !finalContent.trim()
+      ) {
+
+        finalContent =
+          this.blog.content ||
+          '';
+
+      }
+
+
+      const existingExcerpt =
+        this.blog.excerpt ||
+        '';
+
+
+      this.blog = {
+
+        blogId:
+          finalBlogId,
+
+        title:
+          data?.title ??
+          data?.Title ??
+          this.blog.title ??
+          'Generated Blog',
+
+        content:
+          finalContent,
+
+        wordCount:
+          Number(
+            data?.wordCount ??
+            data?.WordCount ??
+            0
+          ) > 0
+
+            ? Number(
+              data?.wordCount ??
+              data?.WordCount
+            )
+
+            : this.calculateWordCount(
+              finalContent
+            ),
+
+        category:
+          data?.categoryName ??
+          data?.CategoryName ??
+          data?.category ??
+          data?.Category ??
+          this.blog.category ??
+          '',
+
+        language:
+          data?.language ??
+          data?.Language ??
+          this.blog.language ??
+          '',
+
+        excerpt:
+          data?.excerpt ??
+          data?.Excerpt ??
+          existingExcerpt
+
+      };
+
+
+      this.updateContentParagraphs();
+
+
+      this.setVersion(
+        VersionType.Original
+      );
+
+
+      this.imageUrl =
+        this.blogService.getBlogImage(
+          this.blog.blogId
+        );
+
+
+      console.log(
+        'FINAL BLOG OBJECT:',
+        this.blog
+      );
+
+
+      console.log(
+        'FINAL BLOG CONTENT:',
+        this.blog.content
+      );
+
+
+      console.log(
+        'CONTENT PARAGRAPHS:',
+        this.contentParagraphs
+      );
+
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'GET BLOG DETAILS ERROR:',
+        error
+      );
+
+
+      if (
+        this.blog.content &&
+        this.blog.content.trim()
+      ) {
+
+        console.log(
+          'Keeping existing blog content because backend request failed.'
+        );
+
+        return;
+
+      }
+
+
+      this.handleApiError(
+        error,
+        'Unable to load blog details.'
+      );
+
+    }
+
+    finally {
+
+      this.isLoading =
+        false;
+
+      this.changeDetector.detectChanges();
+
+    }
+
+  }
+
 
   // ============================================================
   // UPDATE CONTENT PARAGRAPHS
@@ -625,8 +815,7 @@ private loadBlogDetails(
       !this.blog.content.trim()
     ) {
 
-      this.contentParagraphs =
-        [];
+      this.contentParagraphs = [];
 
       return;
 
@@ -634,14 +823,18 @@ private loadBlogDetails(
 
 
     this.contentParagraphs =
+
       this.blog.content
+
         .split(
           /\n\s*\n/
         )
+
         .map(
           paragraph =>
             paragraph.trim()
         )
+
         .filter(
           paragraph =>
             paragraph.length > 0
@@ -651,7 +844,7 @@ private loadBlogDetails(
 
 
   // ============================================================
-  // WORD COUNT
+  // CALCULATE WORD COUNT
   // ============================================================
 
   private calculateWordCount(
@@ -669,22 +862,28 @@ private loadBlogDetails(
 
 
     return content
+
       .trim()
-      .split(/\s+/)
+
+      .split(
+        /\s+/
+      )
+
       .filter(
         word =>
           word.length > 0
       )
+
       .length;
 
   }
 
 
   // ============================================================
-  // AI IMAGE
+  // GENERATE AI IMAGE
   // ============================================================
 
-  aiImage(): void {
+  async aiImage(): Promise<void> {
 
     if (
       this.isGeneratingImage
@@ -721,78 +920,72 @@ private loadBlogDetails(
     };
 
 
-    this.blogService
-      .generateImage(
+    try {
+
+      const response =
+        await this.blogService.generateImage(
+          this.blog.blogId,
+          request
+        );
+
+
+      console.log(
+        'GENERATE IMAGE RESPONSE:',
+        response
+      );
+
+
+      this.imageUrl =
+        response?.imageUrl ??
+        null;
+
+
+      if (
+        !this.imageUrl
+      ) {
+
+        this.showMessage(
+          'The image API did not return an image URL.'
+        );
+
+        return;
+
+      }
+
+
+      this.blogService.saveBlogImage(
         this.blog.blogId,
-        request
-      )
-      .subscribe({
-
-    next: (
-  response: GenerateImageResponseDto
-) => {
-
-  console.log(
-    'GENERATE IMAGE RESPONSE:',
-    response
-  );
+        this.imageUrl
+      );
 
 
-  this.isGeneratingImage =
-    false;
+      this.showMessage(
+        'AI image generated successfully.'
+      );
+
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'GENERATE IMAGE ERROR:',
+        error
+      );
 
 
-  this.imageUrl =
-    response.imageUrl ??
-    null;
+      this.handleApiError(
+        error,
+        'Unable to generate image.'
+      );
 
+    }
 
-  if (!this.imageUrl) {
+    finally {
 
-    this.showMessage(
-      'The image API did not return an image URL.'
-    );
+      this.isGeneratingImage =
+        false;
 
-    return;
-
-  }
-
-
-  this.blogService
-    .saveBlogImage(
-      this.blog.blogId,
-      this.imageUrl
-    );
-
-
-  this.showMessage(
-    'AI image generated successfully.'
-  );
-
-},
-
-        error: (
-          error: any
-        ) => {
-
-          console.error(
-            'GENERATE IMAGE ERROR:',
-            error
-          );
-
-
-          this.isGeneratingImage =
-            false;
-
-
-          this.handleApiError(
-            error,
-            'Unable to generate image.'
-          );
-
-        }
-
-      });
+    }
 
   }
 
@@ -801,7 +994,7 @@ private loadBlogDetails(
   // GENERATE TAGS
   // ============================================================
 
-  tags(): void {
+  async tags(): Promise<void> {
 
     if (
       this.isGeneratingTags
@@ -829,70 +1022,61 @@ private loadBlogDetails(
       true;
 
 
-    this.blogService
-      .generateTags(
-        this.blog.blogId
-      )
-      .subscribe({
+    try {
 
-        next: (
-          response:
-            GenerateTagsResponseDto
-        ) => {
-
-          console.log(
-            'GENERATE TAGS RESPONSE:',
-            response
-          );
+      const response =
+        await this.blogService.generateTags(
+          this.blog.blogId
+        );
 
 
-          this.isGeneratingTags =
-            false;
+      console.log(
+        'GENERATE TAGS RESPONSE:',
+        response
+      );
 
 
-          this.tagsList =
-            response.tags ??
-            [];
+      this.tagsList =
+        response?.tags ??
+        [];
 
 
-          this.showMessage(
-            'SEO tags generated successfully.'
-          );
+      this.showMessage(
+        'SEO tags generated successfully.'
+      );
 
-        },
+    }
 
+    catch (error: any) {
 
-        error: (
-          error: any
-        ) => {
-
-          console.error(
-            'GENERATE TAGS ERROR:',
-            error
-          );
+      console.error(
+        'GENERATE TAGS ERROR:',
+        error
+      );
 
 
-          this.isGeneratingTags =
-            false;
+      this.handleApiError(
+        error,
+        'Unable to generate tags.'
+      );
 
+    }
 
-          this.handleApiError(
-            error,
-            'Unable to generate tags.'
-          );
+    finally {
 
-        }
+      this.isGeneratingTags =
+        false;
 
-      });
+    }
 
   }
 
 
   // ============================================================
-  // SHORTEN
+  // SHORTEN BLOG
   // ============================================================
 
-  shortenBlog(): void {
+  async shortenBlog(): Promise<void> {
 
     if (
       !this.blog.blogId
@@ -936,55 +1120,52 @@ private loadBlogDetails(
       true;
 
 
-    this.blogService
-      .shortenBlog(
-        this.blog.blogId,
-        request
-      )
-      .subscribe({
+    try {
 
-        next: (
-          response:
-            GenerateBlogResponseDto
-        ) => {
-
-          this.isShortening =
-            false;
+      const response =
+        await this.blogService.shortenBlog(
+          this.blog.blogId,
+          request
+        );
 
 
-          this.updateBlogAfterRewrite(
-            response,
-            VersionType.Shortened
-          );
+      this.updateBlogAfterRewrite(
+        response,
+        VersionType.Shortened
+      );
 
-        },
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'SHORTEN BLOG ERROR:',
+        error
+      );
 
 
-        error: (
-          error: any
-        ) => {
+      this.handleApiError(
+        error,
+        'Unable to shorten the blog.'
+      );
 
-          this.isShortening =
-            false;
+    }
 
+    finally {
 
-          this.handleApiError(
-            error,
-            'Unable to shorten the blog.'
-          );
+      this.isShortening =
+        false;
 
-        }
-
-      });
+    }
 
   }
 
 
   // ============================================================
-  // EXPAND
+  // EXPAND BLOG
   // ============================================================
 
-  expandBlog(): void {
+  async expandBlog(): Promise<void> {
 
     if (
       !this.blog.blogId
@@ -1028,55 +1209,52 @@ private loadBlogDetails(
       true;
 
 
-    this.blogService
-      .expandBlog(
-        this.blog.blogId,
-        request
-      )
-      .subscribe({
+    try {
 
-        next: (
-          response:
-            GenerateBlogResponseDto
-        ) => {
-
-          this.isExpanding =
-            false;
+      const response =
+        await this.blogService.expandBlog(
+          this.blog.blogId,
+          request
+        );
 
 
-          this.updateBlogAfterRewrite(
-            response,
-            VersionType.Expanded
-          );
+      this.updateBlogAfterRewrite(
+        response,
+        VersionType.Expanded
+      );
 
-        },
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'EXPAND BLOG ERROR:',
+        error
+      );
 
 
-        error: (
-          error: any
-        ) => {
+      this.handleApiError(
+        error,
+        'Unable to expand the blog.'
+      );
 
-          this.isExpanding =
-            false;
+    }
 
+    finally {
 
-          this.handleApiError(
-            error,
-            'Unable to expand the blog.'
-          );
+      this.isExpanding =
+        false;
 
-        }
-
-      });
+    }
 
   }
 
 
   // ============================================================
-  // REGENERATE
+  // REGENERATE BLOG
   // ============================================================
 
-  regenerateBlog(): void {
+  async regenerateBlog(): Promise<void> {
 
     if (
       !this.blog.blogId
@@ -1120,59 +1298,54 @@ private loadBlogDetails(
       true;
 
 
-    this.blogService
-      .regenerateBlog(
-        this.blog.blogId,
-        request
-      )
-      .subscribe({
+    try {
 
-        next: (
-          response:
-            GenerateBlogResponseDto
-        ) => {
-
-          this.isRegenerating =
-            false;
+      const response =
+        await this.blogService.regenerateBlog(
+          this.blog.blogId,
+          request
+        );
 
 
-          this.updateBlogAfterRewrite(
-            response,
-            VersionType.Regenerated
-          );
+      this.updateBlogAfterRewrite(
+        response,
+        VersionType.Regenerated
+      );
 
-        },
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'REGENERATE BLOG ERROR:',
+        error
+      );
 
 
-        error: (
-          error: any
-        ) => {
+      this.handleApiError(
+        error,
+        'Unable to regenerate the blog.'
+      );
 
-          this.isRegenerating =
-            false;
+    }
 
+    finally {
 
-          this.handleApiError(
-            error,
-            'Unable to regenerate the blog.'
-          );
+      this.isRegenerating =
+        false;
 
-        }
-
-      });
+    }
 
   }
 
 
   // ============================================================
-  // UPDATE BLOG AFTER AI OPERATION
+  // UPDATE BLOG AFTER REWRITE
   // ============================================================
 
   private updateBlogAfterRewrite(
-    response:
-      GenerateBlogResponseDto,
-    version:
-      VersionType
+    response: GenerateBlogResponseDto,
+    version: VersionType
   ): void {
 
     if (
@@ -1234,10 +1407,9 @@ private loadBlogDetails(
     );
 
 
-    this.blogService
-      .setGeneratedBlog(
-        response
-      );
+    this.blogService.setGeneratedBlog(
+      response
+    );
 
 
     this.showMessage(
@@ -1250,7 +1422,7 @@ private loadBlogDetails(
       !response.content.trim()
     ) {
 
-      this.loadBlogDetails(
+      void this.loadBlogDetails(
         response.blogId
       );
 
@@ -1264,66 +1436,92 @@ private loadBlogDetails(
   // ============================================================
 
   setVersion(
-    version:
-      VersionType
+    version: VersionType
   ): void {
 
     this.currentVersion =
       version;
 
 
-    switch (
-      version
-    ) {
+    switch (version) {
 
       case VersionType.Original:
+
         this.currentVersionLabel =
           'Original';
+
         break;
+
 
       case VersionType.Edited:
+
         this.currentVersionLabel =
           'Edited';
+
         break;
+
 
       case VersionType.Rewritten:
+
         this.currentVersionLabel =
           'Rewritten';
+
         break;
+
 
       case VersionType.Regenerated:
+
         this.currentVersionLabel =
           'Regenerated';
+
         break;
+
 
       case VersionType.Expanded:
+
         this.currentVersionLabel =
           'Expanded';
+
         break;
+
 
       case VersionType.Shortened:
+
         this.currentVersionLabel =
           'Shortened';
+
         break;
+
 
       case VersionType.Translated:
+
         this.currentVersionLabel =
           'Translated';
+
         break;
+
 
       case VersionType.SEOOptimized:
+
         this.currentVersionLabel =
           'SEO Optimized';
+
         break;
+
 
       case VersionType.Summary:
+
         this.currentVersionLabel =
           'Summary';
+
         break;
 
+
       default:
+
         this.currentVersionLabel =
           'Original';
+
         break;
 
     }
@@ -1362,7 +1560,7 @@ private loadBlogDetails(
   // DELETE BLOG
   // ============================================================
 
-  deleteBlog(): void {
+  async deleteBlog(): Promise<void> {
 
     if (
       !this.blog.blogId
@@ -1392,70 +1590,60 @@ private loadBlogDetails(
       true;
 
 
-    this.blogService
-      .deleteBlog(
+    try {
+
+      const response =
+        await this.blogService.deleteBlog(
+          this.blog.blogId
+        );
+
+
+      console.log(
+        'DELETE BLOG RESPONSE:',
+        response
+      );
+
+
+      this.blogService.clearBlogImage(
         this.blog.blogId
-      )
-      .subscribe({
-
-        next: (
-          response: any
-        ) => {
-
-          console.log(
-            'DELETE BLOG RESPONSE:',
-            response
-          );
+      );
 
 
-          this.isDeleting =
-            false;
+      this.blogService.clearGeneratedBlog();
 
 
-          this.blogService
-            .clearBlogImage(
-              this.blog.blogId
-            );
+      this.showMessage(
+        'Blog deleted successfully.'
+      );
 
 
-          this.blogService
-            .clearGeneratedBlog();
+      await this.router.navigate([
+        '/userblogs'
+      ]);
+
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'DELETE BLOG ERROR:',
+        error
+      );
 
 
-          this.showMessage(
-            'Blog deleted successfully.'
-          );
+      this.handleApiError(
+        error,
+        'Unable to delete the blog.'
+      );
 
+    }
 
-          this.router.navigate([
-            '/userblogs'
-          ]);
+    finally {
 
-        },
+      this.isDeleting =
+        false;
 
-
-        error: (
-          error: any
-        ) => {
-
-          console.error(
-            'DELETE BLOG ERROR:',
-            error
-          );
-
-
-          this.isDeleting =
-            false;
-
-
-          this.handleApiError(
-            error,
-            'Unable to delete the blog.'
-          );
-
-        }
-
-      });
+    }
 
   }
 
@@ -1469,6 +1657,7 @@ private loadBlogDetails(
     this.isDraft =
       true;
 
+
     this.isPublished =
       false;
 
@@ -1481,10 +1670,10 @@ private loadBlogDetails(
 
 
   // ============================================================
-  // PUBLISH
+  // PUBLISH BLOG
   // ============================================================
 
-  publishBlog(): void {
+  async publishBlog(): Promise<void> {
 
     if (
       this.isPublished
@@ -1523,96 +1712,75 @@ private loadBlogDetails(
     }
 
 
-    this.blogService
-      .publishBlog(
-        this.blog.blogId
-      )
-      .subscribe({
+    try {
 
-       next: (
-  response: any
-) => {
-
-  console.log(
-    'PUBLISH RESPONSE:',
-    response
-  );
+      const response =
+        await this.blogService.publishBlog(
+          this.blog.blogId
+        );
 
 
-  /*
-   * Update the current page.
-   */
-
-  this.isDraft =
-    false;
-
-  this.isPublished =
-    true;
-
-
-  /*
-   * Remember this blog as Published locally.
-   * User Blogs will use this when the page opens.
-   */
-
-  this.blogService
-    .markBlogPublished(
-      this.blog.blogId
-    );
-
-
-  /*
-   * Keep image available as well.
-   */
-
-  if (
-    this.imageUrl
-  ) {
-
-    this.blogService
-      .saveBlogImage(
-        this.blog.blogId,
-        this.imageUrl
+      console.log(
+        'PUBLISH RESPONSE:',
+        response
       );
 
-  }
+
+      this.isDraft =
+        false;
 
 
-  this.showMessage(
-    'Blog published successfully.'
-  );
-
-},
-
-        error: (
-          error: any
-        ) => {
-
-          console.error(
-            'PUBLISH ERROR:',
-            error
-          );
+      this.isPublished =
+        true;
 
 
-          this.handleApiError(
-            error,
-            'Unable to publish the blog.'
-          );
+      this.blogService.markBlogPublished(
+        this.blog.blogId
+      );
 
-        }
 
-      });
+      if (
+        this.imageUrl
+      ) {
+
+        this.blogService.saveBlogImage(
+          this.blog.blogId,
+          this.imageUrl
+        );
+
+      }
+
+
+      this.showMessage(
+        'Blog published successfully.'
+      );
+
+    }
+
+    catch (error: any) {
+
+      console.error(
+        'PUBLISH ERROR:',
+        error
+      );
+
+
+      this.handleApiError(
+        error,
+        'Unable to publish the blog.'
+      );
+
+    }
 
   }
 
 
   // ============================================================
-  // MESSAGE
+  // SHOW MESSAGE
   // ============================================================
 
   private showMessage(
-    message:
-      string
+    message: string
   ): void {
 
     this.actionMessage =
@@ -1630,14 +1798,12 @@ private loadBlogDetails(
 
 
   // ============================================================
-  // ERROR
+  // API ERROR
   // ============================================================
 
   private handleApiError(
-    error:
-      any,
-    defaultMessage:
-      string
+    error: any,
+    defaultMessage: string
   ): void {
 
     console.error(
@@ -1660,9 +1826,13 @@ private loadBlogDetails(
 
 
     this.showMessage(
+
       error?.error?.message ??
+
       error?.error?.Message ??
+
       defaultMessage
+
     );
 
   }

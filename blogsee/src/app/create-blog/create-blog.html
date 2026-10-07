@@ -1,14 +1,13 @@
-<button
-  type="button"
-  class="home-nav-btn"
-  (click)="goback()"
-  aria-label="Go back to home"
->
-  <span class="home-nav-icon">
-    <i class="fa-solid fa-arrow-left"></i>
-  </span>
-</button>
+<ion-content class="page-ion-content">
 
+<button
+    class="back-btn"
+    type="button"
+    (click)="goback()"
+    aria-label="Go back"
+  >
+    <span class="back-arrow">←</span>
+  </button>
 
 <form
   (ngSubmit)="generateBlog()"
@@ -340,3 +339,4 @@
   </div>
 
 </form>
+</ion-content>

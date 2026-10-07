@@ -1,10 +1,13 @@
+import { IonContent } from '@ionic/angular';
 import { CommonModule } from '@angular/common';
 import {
 Component,
+ChangeDetectorRef,
 ElementRef,
 OnInit,
 ViewChild
 } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -19,6 +22,7 @@ import { BlogLikeUserDto } from '../../ServiceModels/v1/BlogInteraction/BlogLike
 selector: 'app-blog-details',
 standalone: true,
 imports: [
+    IonContent,
 CommonModule,
 FormsModule
 ],
@@ -75,7 +79,8 @@ interactionError: string = '';
 constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private blogService: BlogService
+    private blogService: BlogService,
+    private changeDetector: ChangeDetectorRef
 ) {}
 
 
@@ -83,729 +88,514 @@ constructor(
 // PAGE INITIALIZATION
 // =========================================================
 
-ngOnInit(): void {
+async ngOnInit(): Promise<void> {
 
-    this.route.paramMap.subscribe(params => {
+  try {
 
-        const id = params.get('id');
+    const params =
+      await firstValueFrom(
+        this.route.paramMap
+      );
 
-        console.log(
-            'BLOG DETAILS ROUTE ID:',
-            id
-        );
+    const id =
+      params.get('id');
 
-        if (!id) {
+   
 
-            this.blogError =
-                'Blog ID was not found.';
+    if (!id) {
 
-            return;
-        }
+      this.blogError =
+        'Blog ID was not found.';
 
-        const numericId = Number(id);
+      return;
+    }
 
-        if (
-            isNaN(numericId) ||
-            numericId <= 0
-        ) {
+    const numericId =
+      Number(id);
 
-            this.blogError =
-                'Invalid blog ID.';
+    if (
+      isNaN(numericId) ||
+      numericId <= 0
+    ) {
 
-            return;
-        }
+      this.blogError =
+        'Invalid blog ID.';
 
-        this.blogId = numericId;
+      return;
+    }
 
-        console.log(
-            'BLOG DETAILS PAGE OPENED FOR BLOG:',
-            this.blogId
-        );
+    this.blogId =
+      numericId;
 
-        this.loadBlogDetails();
+    console.log(
+      'BLOG DETAILS PAGE OPENED FOR BLOG:',
+      this.blogId
+    );
 
-        this.loadComments();
+    await this.loadBlogDetails();
 
-        this.loadLikeUsers();
+    this.loadComments();
+    this.loadLikeUsers();
+    this.loadInteractionStatus();
 
-        this.loadInteractionStatus();
+  } catch (error) {
 
-    });
+    console.error(
+      'BLOG DETAILS INITIALIZATION ERROR:',
+      error
+    );
+
+    this.blogError =
+      'Unable to load this blog. Please try again later.';
+  }
 }
-
 
 // =========================================================
 // LOAD BLOG DETAILS
 // =========================================================
 
-loadBlogDetails(): void {
+async loadBlogDetails(): Promise<void> {
 
-    this.blogError = '';
-    this.blog = null;
+  this.blogError = '';
+  this.blog = null;
 
-    console.log('REQUESTING BLOG DETAILS FOR:', this.blogId);
+  console.log(
+    'REQUESTING BLOG DETAILS FOR:',
+    this.blogId
+  );
+
+  try {
+
+    // PublicFeed/{id} returns the complete article for any author. /Blogs/{id}
+    // is owner-scoped and fails for other people's posts, so use it only as a
+    // fallback for older deployments or the current user's own post.
+
+    let response: any;
+    try {
+      response = await this.blogService.getPublicBlogDetails(this.blogId);
+    } catch (publicDetailsError) {
+      console.warn('Public blog details endpoint failed; trying the owner endpoint:', publicDetailsError);
+      response = await this.blogService.getBlogDetails(this.blogId);
+    }
+
+    console.log(
+      'BLOG DETAILS RESPONSE:',
+      response
+    );
+
+    if (
+      !response ||
+      typeof response !== 'object'
+    ) {
+
+      this.blogError =
+        'Blog details were not found.';
+
+      return;
+    }
+
+    const nestedBlog = response.blog ?? response.Blog ?? response;
+    const data = nestedBlog === response
+      ? response
+      : { ...response, ...nestedBlog };
+
+    const category = data.category ?? data.Category;
+    const categoryId = Number(
+      data.categoryId ?? data.CategoryId ?? data.categoryID ?? data.CategoryID ??
+      data.blogCategoryId ?? data.BlogCategoryId ??
+      category?.categoryId ?? category?.CategoryId ?? category?.id ?? category?.Id ??
+      (typeof category === 'number' ? category :
+        typeof category === 'string' && /^\d+$/.test(category) ? category : 0)
+    ) || 0;
+    const rawCategoryName =
+      data.categoryName ?? data.CategoryName ??
+      category?.name ?? category?.Name ?? category?.categoryName ?? category?.CategoryName ??
+      (typeof category === 'string' && !/^\d+$/.test(category) ? category : null);
+    // A category lookup is only needed to improve the label. If that
+    // secondary request fails, keep the already-loaded public blog body.
+    const categoryRows = await this.blogService.getCategories().catch((error: unknown) => {
+      console.warn('Unable to resolve blog category name:', error);
+      return [];
+    });
+    const categoryNameFromList = categoryRows.find((row: any) =>
+      Number(row?.categoryId ?? row?.CategoryId ?? row?.categoryID ?? row?.CategoryID ?? row?.id ?? row?.Id) === categoryId
+    );
+    const matchedCategory: any = categoryNameFromList;
+    const categoryName =
+      (!rawCategoryName || String(rawCategoryName).trim().toLowerCase() === 'general')
+        ? matchedCategory?.name ?? matchedCategory?.Name ?? matchedCategory?.categoryName ?? matchedCategory?.CategoryName ?? rawCategoryName ?? 'General'
+        : String(rawCategoryName).trim();
 
     /*
-     * First get the public feed.
-     *
-     * The PublicFeed response already contains:
-     * authorName
-     * coverImageUrl
-     * categoryName
-     * title
-     * etc.
-     *
-     * We use these values for the details page.
+     * Get author name.
      */
 
-    this.blogService.getPublicFeed().subscribe({
-
-        next: (feedBlogs: any[]) => {
-
-            console.log('PUBLIC FEED FOR DETAILS:', feedBlogs);
-
-            let feedBlog: any = null;
-
-            for (const item of feedBlogs) {
-
-                const itemId =
-                    item.blogId ??
-                    item.BlogId;
-
-                if (Number(itemId) === Number(this.blogId)) {
-                    feedBlog = item;
-                    break;
-                }
-            }
-
-            console.log('MATCHING FEED BLOG:', feedBlog);
-
-
-            /*
-             * Now get the complete blog details.
-             */
-
-            this.blogService
-                .getBlogDetails(this.blogId)
-                .subscribe({
-
-                    next: (response: any) => {
-
-                        console.log(
-                            'BLOG DETAILS RAW RESPONSE:',
-                            response
-                        );
-
-
-                        /*
-                         * -----------------------------------------
-                         * NORMALIZE DETAILS RESPONSE
-                         * -----------------------------------------
-                         */
-
-                        let data: any = response;
-
-
-                        if (
-                            data &&
-                            data.data !== undefined &&
-                            data.data !== null
-                        ) {
-                            data = data.data;
-                        }
-
-
-                        if (
-                            data &&
-                            data.Data !== undefined &&
-                            data.Data !== null
-                        ) {
-                            data = data.Data;
-                        }
-
-
-                        if (
-                            data &&
-                            data.blog !== undefined &&
-                            data.blog !== null
-                        ) {
-                            data = data.blog;
-                        }
-
-
-                        if (
-                            data &&
-                            data.Blog !== undefined &&
-                            data.Blog !== null
-                        ) {
-                            data = data.Blog;
-                        }
-
-
-                        /*
-                         * Sometimes API returns an array.
-                         */
-
-                        if (Array.isArray(data)) {
-
-                            let foundBlog: any = null;
-
-                            for (const item of data) {
-
-                                const itemId =
-                                    item.blogId ??
-                                    item.BlogId;
-
-                                if (
-                                    Number(itemId) ===
-                                    Number(this.blogId)
-                                ) {
-                                    foundBlog = item;
-                                    break;
-                                }
-                            }
-
-                            data = foundBlog ?? data[0];
-                        }
-
-
-                        if (
-                            !data ||
-                            typeof data !== 'object'
-                        ) {
-
-                            console.error(
-                                'INVALID BLOG DETAILS:',
-                                data
-                            );
-
-                            /*
-                             * If details response is unusable,
-                             * still display the feed blog.
-                             */
-
-                            if (feedBlog) {
-
-                                this.blog = {
-                                    ...feedBlog,
-
-                                    blogId:
-                                        feedBlog.blogId ??
-                                        this.blogId,
-
-                                    content:
-                                        feedBlog.content ??
-                                        '',
-
-                                    authorName:
-                                        feedBlog.authorName ??
-                                        'User',
-
-                                    coverImageUrl:
-                                        feedBlog.coverImageUrl ??
-                                        null
-                                };
-
-                                return;
-                            }
-
-                            this.blogError =
-                                'Blog details were not found.';
-
-                            return;
-                        }
-
-
-                        /*
-                         * -----------------------------------------
-                         * AUTHOR
-                         * -----------------------------------------
-                         *
-                         * IMPORTANT:
-                         * Prefer PublicFeed authorName because
-                         * PublicFeed already returns it correctly.
-                         */
-
-                        let authorName =
-                            feedBlog?.authorName ??
-                            feedBlog?.AuthorName ??
-                            data.authorName ??
-                            data.AuthorName ??
-                            data.userName ??
-                            data.UserName ??
-                            data.username ??
-                            data.Username ??
-                            data.authorUsername ??
-                            data.AuthorUsername ??
-                            data.user?.userName ??
-                            data.user?.UserName ??
-                            data.user?.username ??
-                            data.user?.Username ??
-                            data.author?.userName ??
-                            data.author?.UserName ??
-                            data.author?.username ??
-                            data.author?.Username ??
-                            'User';
-
-
-                        /*
-                         * -----------------------------------------
-                         * IMAGE
-                         * -----------------------------------------
-                         *
-                         * Prefer PublicFeed coverImageUrl.
-                         */
-
-                        let coverImageUrl =
-                            feedBlog?.coverImageUrl ??
-                            feedBlog?.CoverImageUrl ??
-                            data.coverImageUrl ??
-                            data.CoverImageUrl ??
-                            data.imageUrl ??
-                            data.ImageUrl ??
-                            data.coverImage ??
-                            data.CoverImage ??
-                            data.image ??
-                            data.Image ??
-                            data.blogImageUrl ??
-                            data.BlogImageUrl ??
-                            data.generatedImageUrl ??
-                            data.GeneratedImageUrl ??
-                            null;
-
-
-                        /*
-                         * Nested image object support.
-                         */
-
-                        if (
-                            !coverImageUrl &&
-                            data.image &&
-                            typeof data.image === 'object'
-                        ) {
-
-                            coverImageUrl =
-                                data.image.url ??
-                                data.image.Url ??
-                                data.image.imageUrl ??
-                                data.image.ImageUrl ??
-                                null;
-                        }
-
-
-                        if (
-                            !coverImageUrl &&
-                            data.coverImage &&
-                            typeof data.coverImage === 'object'
-                        ) {
-
-                            coverImageUrl =
-                                data.coverImage.url ??
-                                data.coverImage.Url ??
-                                data.coverImage.imageUrl ??
-                                data.coverImage.ImageUrl ??
-                                null;
-                        }
-
-
-                        /*
-                         * -----------------------------------------
-                         * CREATE FINAL BLOG OBJECT
-                         * -----------------------------------------
-                         */
-
-                        this.blog = {
-
-                            blogId:
-                                data.blogId ??
-                                data.BlogId ??
-                                feedBlog?.blogId ??
-                                this.blogId,
-
-
-                            title:
-                                data.title ??
-                                data.Title ??
-                                feedBlog?.title ??
-                                feedBlog?.Title ??
-                                'Untitled Blog',
-
-
-                            content:
-                                data.content ??
-                                data.Content ??
-                                '',
-
-
-                            excerpt:
-                                data.excerpt ??
-                                data.Excerpt ??
-                                feedBlog?.excerpt ??
-                                feedBlog?.Excerpt ??
-                                '',
-
-
-                            slug:
-                                data.slug ??
-                                data.Slug ??
-                                feedBlog?.slug ??
-                                feedBlog?.Slug ??
-                                '',
-
-
-                            /*
-                             * THIS IS THE IMPORTANT FIX
-                             */
-                            coverImageUrl:
-                                coverImageUrl,
-
-
-                            userId:
-                                data.userId ??
-                                data.UserId ??
-                                feedBlog?.userId ??
-                                feedBlog?.UserId ??
-                                data.user?.userId ??
-                                data.user?.UserId ??
-                                0,
-
-
-                            /*
-                             * THIS IS THE IMPORTANT FIX
-                             */
-                            authorName:
-                                authorName,
-
-
-                            categoryId:
-                                data.categoryId ??
-                                data.CategoryId ??
-                                feedBlog?.categoryId ??
-                                0,
-
-
-                            categoryName:
-                                data.categoryName ??
-                                data.CategoryName ??
-                                feedBlog?.categoryName ??
-                                feedBlog?.CategoryName ??
-                                'General',
-
-
-                            wordCount:
-                                data.wordCount ??
-                                data.WordCount ??
-                                feedBlog?.wordCount ??
-                                0,
-
-
-                            publishedAt:
-                                data.publishedAt ??
-                                data.PublishedAt ??
-                                feedBlog?.publishedAt ??
-                                feedBlog?.PublishedAt ??
-                                data.createdAt ??
-                                data.CreatedAt ??
-                                null,
-
-
-                            viewCount:
-                                data.viewCount ??
-                                data.ViewCount ??
-                                feedBlog?.viewCount ??
-                                0,
-
-
-                            likeCount:
-                                data.likeCount ??
-                                data.LikeCount ??
-                                feedBlog?.likeCount ??
-                                0,
-
-
-                            commentCount:
-                                data.commentCount ??
-                                data.CommentCount ??
-                                feedBlog?.commentCount ??
-                                0,
-
-
-                            tags:
-                                data.tags ??
-                                data.Tags ??
-                                feedBlog?.tags ??
-                                []
-
-                        };
-
-
-                        /*
-                         * -----------------------------------------
-                         * FINAL DEBUG
-                         * -----------------------------------------
-                         */
-
-                        console.log(
-                            '================================='
-                        );
-
-                        console.log(
-                            'FINAL BLOG FOR UI:',
-                            this.blog
-                        );
-
-                        console.log(
-                            'FINAL AUTHOR:',
-                            this.blog.authorName
-                        );
-
-                        console.log(
-                            'FINAL IMAGE:',
-                            this.blog.coverImageUrl
-                        );
-
-                        console.log(
-                            'FINAL TITLE:',
-                            this.blog.title
-                        );
-
-                        console.log(
-                            'FINAL CONTENT:',
-                            this.blog.content
-                        );
-
-                        console.log(
-                            '=================================');
-
-
-                        /*
-                         * If author is still missing.
-                         */
-
-                        if (
-                            !this.blog.authorName ||
-                            this.blog.authorName === 'User'
-                        ) {
-
-                            console.warn(
-                                'AUTHOR IS STILL MISSING'
-                            );
-                        }
-
-
-                        /*
-                         * If image is still missing.
-                         */
-
-                        if (!this.blog.coverImageUrl) {
-
-                            console.warn(
-                                'BLOG IMAGE IS STILL MISSING'
-                            );
-                        }
-
-                    },
-
-                    error: (error) => {
-
-                        console.error(
-                            'BLOG DETAILS HTTP ERROR:',
-                            error
-                        );
-
-
-                        /*
-                         * If /Blogs/{id} fails but the PublicFeed
-                         * contains the blog, display the feed data.
-                         */
-
-                        if (feedBlog) {
-
-                            this.blog = {
-
-                                ...feedBlog,
-
-                                blogId:
-                                    feedBlog.blogId ??
-                                    this.blogId,
-
-                                authorName:
-                                    feedBlog.authorName ??
-                                    'User',
-
-                                coverImageUrl:
-                                    feedBlog.coverImageUrl ??
-                                    null
-
-                            };
-
-                            return;
-                        }
-
-
-                        this.blogError =
-                            'Unable to load this blog. Please try again later.';
-                    }
-
-                });
-
-        },
-
-        error: (error) => {
-
-            console.error(
-                'PUBLIC FEED ERROR:',
-                error
-            );
-
-            /*
-             * If PublicFeed fails, try the normal details API.
-             */
-
-            this.blogService
-                .getBlogDetails(this.blogId)
-                .subscribe({
-
-                    next: (response: any) => {
-
-                        let data: any = response;
-
-                        if (data?.data) {
-                            data = data.data;
-                        }
-
-                        if (data?.Data) {
-                            data = data.Data;
-                        }
-
-                        if (data?.blog) {
-                            data = data.blog;
-                        }
-
-                        if (data?.Blog) {
-                            data = data.Blog;
-                        }
-
-                        if (Array.isArray(data)) {
-                            data = data[0];
-                        }
-
-                        if (!data) {
-                            this.blogError =
-                                'Blog details were not found.';
-                            return;
-                        }
-
-                        this.blog = {
-
-                            blogId:
-                                data.blogId ??
-                                data.BlogId ??
-                                this.blogId,
-
-                            title:
-                                data.title ??
-                                data.Title ??
-                                'Untitled Blog',
-
-                            content:
-                                data.content ??
-                                data.Content ??
-                                '',
-
-                            excerpt:
-                                data.excerpt ??
-                                data.Excerpt ??
-                                '',
-
-                            slug:
-                                data.slug ??
-                                data.Slug ??
-                                '',
-
-                            coverImageUrl:
-                                data.coverImageUrl ??
-                                data.CoverImageUrl ??
-                                data.imageUrl ??
-                                data.ImageUrl ??
-                                null,
-
-                            userId:
-                                data.userId ??
-                                data.UserId ??
-                                0,
-
-                            authorName:
-                                data.authorName ??
-                                data.AuthorName ??
-                                data.userName ??
-                                data.UserName ??
-                                data.username ??
-                                data.Username ??
-                                'User',
-
-                            categoryId:
-                                data.categoryId ??
-                                data.CategoryId ??
-                                0,
-
-                            categoryName:
-                                data.categoryName ??
-                                data.CategoryName ??
-                                'General',
-
-                            wordCount:
-                                data.wordCount ??
-                                data.WordCount ??
-                                0,
-
-                            publishedAt:
-                                data.publishedAt ??
-                                data.PublishedAt ??
-                                data.createdAt ??
-                                data.CreatedAt ??
-                                null,
-
-                            viewCount:
-                                data.viewCount ??
-                                data.ViewCount ??
-                                0,
-
-                            likeCount:
-                                data.likeCount ??
-                                data.LikeCount ??
-                                0,
-
-                            commentCount:
-                                data.commentCount ??
-                                data.CommentCount ??
-                                0,
-
-                            tags:
-                                data.tags ??
-                                data.Tags ??
-                                []
-
-                        };
-
-                    },
-
-                    error: (detailsError) => {
-
-                        console.error(
-                            'DETAILS FALLBACK ERROR:',
-                            detailsError
-                        );
-
-                        this.blogError =
-                            'Unable to load this blog. Please try again later.';
-                    }
-
-                });
-
+    const authorName =
+      data.authorName ??
+      data.AuthorName ??
+      data.userName ??
+      data.UserName ??
+      data.username ??
+      data.Username ??
+      data.authorUsername ??
+      data.AuthorUsername ??
+      data.user?.userName ??
+      data.user?.UserName ??
+      data.user?.username ??
+      data.user?.Username ??
+      data.author?.userName ??
+      data.author?.UserName ??
+      data.author?.username ??
+      data.author?.Username ??
+      data.Author?.userName ??
+      data.Author?.UserName ??
+      data.Author?.username ??
+      data.Author?.Username ??
+      data.createdByUser?.userName ??
+      data.createdByUser?.UserName ??
+      data.createdByUser?.username ??
+      data.createdByUser?.Username ??
+      'User';
+
+    /*
+     * Get cover image.
+     */
+
+    let coverImageUrl =
+      data.coverImageUrl ??
+      data.CoverImageUrl ??
+      data.imageUrl ??
+      data.ImageUrl ??
+      data.coverImage ??
+      data.CoverImage ??
+      data.generatedImageUrl ??
+      data.GeneratedImageUrl ??
+      null;
+
+    /*
+     * Support nested image object.
+     */
+
+    if (
+      !coverImageUrl &&
+      data.image &&
+      typeof data.image === 'object'
+    ) {
+
+      coverImageUrl =
+        data.image.url ??
+        data.image.Url ??
+        data.image.imageUrl ??
+        data.image.ImageUrl ??
+        null;
+    }
+
+    /*
+     * If API doesn't provide an image,
+     * check the locally saved image.
+     */
+
+    if (!coverImageUrl) {
+
+      coverImageUrl =
+        this.blogService.getBlogImage(
+          this.blogId
+        );
+    }
+
+    /*
+     * Create the final blog object.
+     */
+
+    this.blog = {
+
+      blogId:
+        data.blogId ??
+        data.BlogId ??
+        this.blogId,
+
+      title:
+        data.title ??
+        data.Title ??
+        'Untitled Blog',
+
+      content:
+        data.content ??
+        data.Content ??
+        data.blogContent ??
+        data.BlogContent ??
+        '',
+
+      excerpt:
+        data.excerpt ??
+        data.Excerpt ??
+        '',
+
+      slug:
+        data.slug ??
+        data.Slug ??
+        '',
+
+      coverImageUrl:
+        coverImageUrl,
+
+      userId:
+        data.userId ??
+        data.UserId ??
+        data.user?.userId ??
+        data.user?.UserId ??
+        0,
+
+      authorName:
+        authorName,
+
+      categoryId:
+        categoryId,
+
+      categoryName:
+        categoryName,
+
+      wordCount:
+        data.wordCount ??
+        data.WordCount ??
+        0,
+
+      publishedAt:
+        data.publishedAt ??
+        data.PublishedAt ??
+        data.createdAt ??
+        data.CreatedAt ??
+        null,
+
+      viewCount:
+        data.viewCount ??
+        data.ViewCount ??
+        0,
+
+      likeCount:
+        data.likeCount ??
+        data.LikeCount ??
+        0,
+
+      commentCount:
+        data.commentCount ??
+        data.CommentCount ??
+        0,
+
+      tags:
+        data.tags ??
+        data.Tags ??
+        []
+
+    };
+
+    /*
+     * If backend doesn't return content,
+     * BlogService may have restored it from
+     * localStorage already.
+     */
+
+    if (
+      (!this.blog.content ||
+        this.blog.content.trim() === '')
+    ) {
+
+      const localContent =
+        this.blogService.getLocalBlogContent(
+          this.blogId
+        );
+
+      if (localContent) {
+
+        this.blog.content =
+          localContent;
+      }
+    }
+
+    /*
+     * Restore word count if necessary.
+     */
+
+    if (
+      (!this.blog.wordCount ||
+        this.blog.wordCount === 0) &&
+      this.blog.content
+    ) {
+
+      const localWordCount =
+        this.blogService.getLocalBlogWordCount(
+          this.blogId
+        );
+
+      if (localWordCount > 0) {
+
+        this.blog.wordCount =
+          localWordCount;
+      }
+    }
+
+    // Explicitly refresh after the API and local-content fallback are complete.
+    this.changeDetector.detectChanges();
+
+    console.log(
+      'FINAL BLOG DETAILS:',
+      this.blog
+    );
+
+  } catch (error) {
+
+    console.error(
+      'BLOG DETAILS HTTP ERROR:',
+      error
+    );
+
+    /*
+     * If details API fails, try the PublicFeed.
+     * This allows the page to still display
+     * basic information when available.
+     */
+
+    try {
+
+      const feedBlogs =
+        await this.blogService.getPublicFeed();
+
+      let feedBlog: any = null;
+
+      for (const item of feedBlogs) {
+
+        const itemId =
+          item.blogId ??
+          (item as any).BlogId;
+
+        if (
+          Number(itemId) ===
+          Number(this.blogId)
+        ) {
+
+          feedBlog =
+            item;
+
+          break;
         }
+      }
 
-    });
+      if (feedBlog) {
+
+        this.blog = {
+
+          ...feedBlog,
+
+          blogId:
+            feedBlog.blogId ??
+            feedBlog.BlogId ??
+            this.blogId,
+
+          title:
+            feedBlog.title ??
+            feedBlog.Title ??
+            'Untitled Blog',
+
+          content:
+            feedBlog.content ??
+            feedBlog.Content ??
+            this.blogService.getLocalBlogContent(
+              this.blogId
+            ) ??
+            '',
+
+          excerpt:
+            feedBlog.excerpt ??
+            feedBlog.Excerpt ??
+            '',
+
+          authorName:
+            feedBlog.authorName ??
+            feedBlog.AuthorName ??
+            feedBlog.userName ??
+            feedBlog.UserName ??
+            'User',
+
+          coverImageUrl:
+            feedBlog.coverImageUrl ??
+            feedBlog.CoverImageUrl ??
+            feedBlog.imageUrl ??
+            feedBlog.ImageUrl ??
+            this.blogService.getBlogImage(
+              this.blogId
+            ) ??
+            null,
+
+          categoryName:
+            feedBlog.categoryName ??
+            feedBlog.CategoryName ??
+            feedBlog.category?.name ??
+            feedBlog.category?.Name ??
+            (typeof feedBlog.category === 'string' ? feedBlog.category : undefined) ??
+            'General',
+
+          categoryId:
+            feedBlog.categoryId ??
+            feedBlog.CategoryId ??
+            feedBlog.category?.categoryId ??
+            feedBlog.category?.CategoryId ??
+            0,
+
+          publishedAt:
+            feedBlog.publishedAt ??
+            feedBlog.PublishedAt ??
+            feedBlog.createdAt ??
+            feedBlog.CreatedAt ??
+            null,
+
+          wordCount:
+            feedBlog.wordCount ??
+            feedBlog.WordCount ??
+            0,
+
+          viewCount:
+            feedBlog.viewCount ??
+            feedBlog.ViewCount ??
+            0,
+
+          likeCount:
+            feedBlog.likeCount ??
+            feedBlog.LikeCount ??
+            0,
+
+          commentCount:
+            feedBlog.commentCount ??
+            feedBlog.CommentCount ??
+            0,
+
+          tags:
+            feedBlog.tags ??
+            feedBlog.Tags ??
+            []
+        };
+
+        this.changeDetector.detectChanges();
+
+        console.log(
+          'BLOG LOADED FROM PUBLIC FEED:',
+          this.blog
+        );
+
+        return;
+      }
+
+    } catch (fallbackError) {
+
+      console.error(
+        'PUBLIC FEED FALLBACK ERROR:',
+        fallbackError
+      );
+    }
+
+    this.blogError =
+      'Unable to load this blog. Please try again later.';
+    this.changeDetector.detectChanges();
+  }
 }
 
 

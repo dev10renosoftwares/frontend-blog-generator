@@ -1,3 +1,4 @@
+import { IonContent } from '@ionic/angular';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +11,7 @@ selector: 'app-createprompt',
 standalone: true,
 
 imports: [
+    IonContent,
 CommonModule,
 FormsModule
 ],

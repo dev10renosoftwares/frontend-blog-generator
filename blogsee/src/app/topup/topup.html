@@ -1,9 +1,12 @@
+<ion-content class="page-ion-content">
+
 <div class="subscription-page">
 
   <!-- Back Button -->
 
   <button
     class="back-btn"
+    type="button"
     (click)="goBack()"
     aria-label="Go back"
   >
@@ -15,21 +18,13 @@
 
   <div class="subscription-header">
 
-    <!-- Icon -->
-
     <div class="subscription-icon">
       <span>✣</span>
     </div>
 
-
     <h1>
       Subscription Plans
     </h1>
-
-
-    <!-- Credits -->
-
-   
 
   </div>
 
@@ -42,24 +37,17 @@
 
       <div class="plan-card">
 
-        <!-- Left Content -->
-
         <div class="plan-content">
 
           <h2>
             {{ plan.name }}
           </h2>
 
-
           <div class="plan-price">
-            {{ plan.price }} /rs
+            ₹{{ plan.price }}
           </div>
 
-
           <div class="plan-divider"></div>
-
-
-          <!-- Features -->
 
           <div class="plan-features">
 
@@ -84,25 +72,17 @@
         </div>
 
 
-        <!-- Right Side -->
-
         <div class="plan-action">
 
-          <!-- Credit Circle -->
-
           <div class="credit-circle">
-
             <span>
               {{ plan.credits }}
             </span>
-
           </div>
-
-
-          <!-- Buy -->
 
           <button
             class="buy-btn"
+            type="button"
             (click)="buyPlan(plan)"
           >
             Buy
@@ -116,4 +96,6 @@
 
   </div>
 
-</div>]
+</div>
+
+</ion-content>

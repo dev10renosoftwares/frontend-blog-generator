@@ -16,6 +16,11 @@ import { UserProfile } from './user-profile/user-profile';
 import { Likedblog } from './likedblog/likedblog';
 import{ Createprompt } from './createprompt/createprompt';
 import { UserBlogs } from './userblogs/userblogs';
+import { Guidlines } from './guidlines/guidlines';
+import { AdminPanelComponent } from './Admin/admin-panel/admin-panel';
+import { AdminLayoutComponent} from './Admin/admin-layout/admin-layout';
+import { AdminOverviewComponent} from './Admin/admin-overview/admin-overview';
+import { AdminResourcePageComponent } from './Admin/admin-resource-page/admin-resource-page';
 
 export const routes: Routes = [
 
@@ -41,6 +46,11 @@ export const routes: Routes = [
   {
     path: 'feedback',
     component: Feedback
+  },
+   
+  {
+    path: 'guidelines',
+    component: Guidlines
   },
 
   {
@@ -94,5 +104,20 @@ export const routes: Routes = [
    {
     path: 'userblogs',
     component: UserBlogs
+  },
+  {
+    path: 'admin',
+    component: AdminLayoutComponent,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'overview' },
+      { path: 'overview', component: AdminOverviewComponent },
+      { path: 'users', component: AdminResourcePageComponent, data: { section: 'users' } },
+      { path: 'blogs', component: AdminResourcePageComponent, data: { section: 'blogs' } },
+      { path: 'approvals', component: AdminResourcePageComponent, data: { section: 'approvals' } },
+      { path: 'payments', component: AdminResourcePageComponent, data: { section: 'payments' } },
+      { path: 'feedback', component: AdminResourcePageComponent, data: { section: 'feedback' } },
+      { path: 'issues', component: AdminResourcePageComponent, data: { section: 'issues' } },
+      { path: 'plans', component: AdminResourcePageComponent, data: { section: 'plans' } }
+    ]
   }
 ];

@@ -1,9 +1,12 @@
+import { IonContent } from '@ionic/angular';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { UserProfileDto } from '../../ServiceModels/v1/Profile/UserProfileDto';
 import { ProfileService } from '../../services/profile';
+import { ChangeDetectorRef } from '@angular/core';
+import { BlogService } from '../../services/blog';
 
 @Component({
   selector: 'app-user-dashboard',
@@ -11,6 +14,7 @@ import { ProfileService } from '../../services/profile';
   standalone: true,
 
   imports: [
+    IonContent,
     CommonModule,
     RouterLink
   ],
@@ -60,6 +64,7 @@ export class UserDashboardComponent implements OnInit {
   // =====================================================
 
   profileError = false;
+totalBlogs = 0;
 
 
   // =====================================================
@@ -68,7 +73,9 @@ export class UserDashboardComponent implements OnInit {
 
   constructor(
     private profileService: ProfileService,
-    private router: Router
+    private blogService: BlogService,
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
 
@@ -77,25 +84,56 @@ export class UserDashboardComponent implements OnInit {
   // =====================================================
 
   ngOnInit(): void {
-
-    console.log(
-      'USER DASHBOARD CREATED'
-    );
+  this.loadTotalBlogs();
 
     this.loadProfile();
 
   }
+async loadTotalBlogs(): Promise<void> {
+  try {
+    const blogs = await this.blogService.getUserBlogs();
+    this.totalBlogs = Array.isArray(blogs) ? blogs.length : 0;
+    this.cdr.detectChanges();
+  } catch (error) {
+    console.error('ERROR LOADING BLOG COUNT:', error);
+    this.totalBlogs = 0;
+  }
+}
+// async loadTotalBlogs(): Promise<void> {
+
+//   this.blogService
+//     .getUserBlogs()
+//   try {
+//     const blogs =
+//       await this.blogService.getUserBlogs();
+
+//     this.totalBlogs =
+//       blogs.length;
+
+//     console.log(
+//       'TOTAL USER BLOGS:',
+//       this.totalBlogs
+//     );
+
+//   } catch (error) {
+
+//     console.error(
+//       'ERROR LOADING BLOG COUNT:',
+//       error
+//     );
+
+//     this.totalBlogs = 0;
+
+//   }
 
 
+
+// }
   // =====================================================
   // LOAD PROFILE
   // =====================================================
 
   loadProfile(): void {
-
-    console.log(
-      'LOADING PROFILE...'
-    );
 
     this.loading = true;
     this.profileError = false;

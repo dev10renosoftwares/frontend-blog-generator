@@ -1,12 +1,13 @@
 :host {
 display: block;
 width: 100%;
-min-height: 100vh;
+min-height: 100%;
 background: #f7f5fc;
 }
 
 .blog-details-page {
-min-height: 100vh;
+min-height: 100%;
+overflow: visible;
 padding: 95px 35px 70px;
 background:
 radial-gradient(circle at 8% 15%, rgba(124, 58, 237, 0.10), transparent 28%),
@@ -54,6 +55,7 @@ box-shadow: 0 8px 25px rgba(124, 58, 237, 0.16);
 max-width: 1350px;
 margin: 0 auto;
 display: grid;
+
 grid-template-columns: 80px minmax(0, 1fr) 280px;
 gap: 25px;
 align-items: start;
@@ -783,7 +785,7 @@ color: #8b8394;
 @media (max-width: 700px) {
 
 .blog-details-page {
-    padding: 90px 15px 40px;
+    padding: 82px 15px calc(110px + env(safe-area-inset-bottom, 0px));
 }
 
 .blog-layout {
