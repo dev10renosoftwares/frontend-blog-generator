@@ -1,4 +1,21 @@
-
+@if (showWelcome()) {
+    <div class="welcome-splash" role="status" aria-label="Welcome to Blogsee">
+        <div class="splash-brand" aria-hidden="true">
+            <div class="splash-robot">
+                <span class="robot-antenna"></span>
+                <span class="robot-ear robot-ear-left"></span>
+                <span class="robot-ear robot-ear-right"></span>
+                <span class="robot-face">
+                    <i class="robot-eye robot-eye-left"></i>
+                    <i class="robot-eye robot-eye-right"></i>
+                    <i class="robot-mouth"></i>
+                </span>
+                <span class="robot-body"><i>✦</i></span>
+            </div>
+            <span class="splash-name">BLOGSEE</span>
+        </div>
+    </div>
+}
 <div class="dashboard-container">
     <app-sidebar></app-sidebar>   
 

@@ -330,7 +330,42 @@
     box-shadow: 0 2px 10px rgba(40, 55, 80, 0.05);
 }
 
+.navbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
 
+.nav-back-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid #e7e0f2;
+    border-radius: 12px;
+    color: #6547b8;
+    background: linear-gradient(135deg, #fff, #f7f3ff);
+    font: 700 12px 'Inter', sans-serif;
+    cursor: pointer;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.nav-back-btn:hover {
+    transform: translateY(-2px);
+    border-color: #d5c8ee;
+    box-shadow: 0 7px 18px #6547b81b;
+}
+
+.nav-back-btn:active { transform: translateY(0) scale(.97); }
+
+.nav-back-btn .back-arrow {
+    display: inline-block;
+    font: 700 19px/1 'Inter', sans-serif;
+}
 /* =========================================================
    LOGO
 ========================================================= */
@@ -2487,6 +2522,9 @@ ion-button.register-btn {
     min-width: 0;
   }
 
+  .navbar-left { gap: 6px; }
+  .nav-back-btn { min-height: 34px; padding: 0 9px; font-size: 11px; }
+
   .blogsee-logo {
     min-width: 0;
     gap: 5px;
@@ -2729,6 +2767,14 @@ ion-button.register-btn {
   .credit-pricing-overlay {
     z-index: 100100;
   }
+}
+
+@media (max-width: 420px) {
+  .nav-back-btn { width: 35px; min-width: 34px; padding: 0; }
+  
+  .navbar-left { gap: 4px; }
+  
+  .nav-back-btn .back-arrow { display: inline-block; }
 }
 
 @media (max-width: 420px) {

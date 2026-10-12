@@ -1,0 +1,9 @@
+<ion-content class="page-ion-content"><main class="collection-page"><div class="collection-shell">
+  <header class="collection-heading"><div class="collection-icon"><i class="bi bi-heart-fill"></i></div><div><span class="eyebrow">YOUR READING COLLECTION</span><h1>Liked articles</h1><p>Stories you want to appreciate and return to.</p></div><span class="count-pill">{{ blogs.length }} articles</span></header>
+  <div class="notice" *ngIf="error"><i class="bi bi-info-circle"></i>{{ error }}</div>
+  <label class="search-box"><i class="bi bi-search"></i><input [value]="searchText" (input)="searchText = $any($event.target).value" placeholder="Search liked articles" /></label>
+  <section class="article-grid" *ngIf="!loading && filteredBlogs.length; else emptyState">
+    <article class="article-card" *ngFor="let blog of filteredBlogs; let i = index" [style.animation-delay.ms]="i * 45"><div class="article-mark"><i class="bi bi-heart-fill"></i></div><span class="article-label">SAVED IN YOUR HEART</span><h2>{{ blog.title }}</h2><p>{{ blog.content }}</p><footer><span><i class="bi bi-calendar3"></i> {{ blog.publishedAt ? (blog.publishedAt | date:'mediumDate') : 'Published article' }}</span><a [routerLink]="['/blog-details', blog.blogId]">Read article <i class="bi bi-arrow-up-right"></i></a></footer></article>
+  </section>
+  <ng-template #emptyState><div class="empty-card" *ngIf="loading"><span class="spinner"></span>Loading your liked articles…</div><div class="empty-card" *ngIf="!loading && !filteredBlogs.length"><span class="empty-icon"><i class="bi bi-heart"></i></span><h2>{{ searchText ? 'No matching articles' : 'Your liked stories will live here' }}</h2><p>{{ searchText ? 'Try a different title or phrase.' : 'Tap the heart on an article to add it to this collection.' }}</p><a routerLink="/">Explore articles <i class="bi bi-arrow-right"></i></a></div></ng-template>
+</div></main></ion-content>

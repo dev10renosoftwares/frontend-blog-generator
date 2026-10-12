@@ -1,0 +1,43 @@
+<ion-content class="page-ion-content">
+  <main class="activity-page">
+    <div class="activity-shell">
+      <header class="activity-heading">
+        <div><span class="eyebrow">YOUR PRESENCE ON BLOGSEE</span>
+          <h1>Reading activity</h1>
+          <p>Your comments, reposts, and moments of appreciation.</p>
+        </div>
+        <div class="activity-summary">
+          <div><strong>{{ commentsCount }}</strong><span>Comments</span></div>
+          <div><strong>{{ repostsCount }}</strong><span>Reposts</span></div>
+        </div>
+      </header>
+      <div class="notice" *ngIf="error"><i class="bi bi-info-circle"></i>{{ error }}</div>
+      <nav class="filters" aria-label="Filter activity"><button
+          *ngFor="let option of ['all','comment','repost','like','save']" [class.active]="filter === option"
+          (click)="filter = $any(option)">{{ option === 'all' ? 'Everything' : option === 'comment' ? 'Commented' :
+          option === 'repost' ? 'Reposted' : option === 'like' ? 'Liked' : 'Saved' }}</button></nav>
+      <section class="timeline" *ngIf="!loading && filteredActivities.length; else state">
+        <article class="activity-item" *ngFor="let item of filteredActivities; let i = index"
+          [style.animation-delay.ms]="i * 35">
+          <div class="activity-icon" [class.comment]="kind(item) === 'comment'" [class.repost]="kind(item) === 'repost'"
+            [class.like]="kind(item) === 'like'" [class.save]="kind(item) === 'save'"><i class="bi"
+              [ngClass]="icon(item)"></i></div>
+          <div class="activity-copy"><span class="activity-label">{{ label(item) }}</span>
+            <h2>{{ item.blogTitle || 'An article in your reading journey' }}</h2>
+            <p>{{ item.activityDate | date:'mediumDate' }} <span>·</span> {{ item.activityDate | date:'shortTime' }}</p>
+          </div><a *ngIf="item.blogId" [routerLink]="['/blog-details', item.blogId]" aria-label="Open article"><i
+              class="bi bi-arrow-up-right"></i></a>
+        </article>
+      </section>
+      <ng-template #state>
+        <div class="empty-card" *ngIf="loading"><span class="spinner"></span>Gathering your activity…</div>
+        <div class="empty-card" *ngIf="!loading && !filteredActivities.length"><span class="empty-icon"><i
+              class="bi bi-activity"></i></span>
+          <h2>{{ filter === 'all' ? 'Your activity will appear here' : 'No ' + (filter === 'comment' ? 'comments' :
+            filter + 's') + ' yet' }}</h2>
+          <p>Keep reading and joining the conversation.</p><a routerLink="/">Explore articles</a>
+        </div>
+      </ng-template>
+    </div>
+  </main>
+</ion-content>

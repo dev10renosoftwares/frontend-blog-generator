@@ -204,13 +204,13 @@ export class UpdateProfileComponent implements OnInit {
 
     this.profileService
       .getProfile()
-      .subscribe({
+      .then((response: UserProfileDto) => {
 
         // ========================================================
         // SUCCESS
         // ========================================================
 
-        next: (response: UserProfileDto) => {
+        {
 
           console.log(
             'PROFILE API RESPONSE:',
@@ -347,14 +347,9 @@ export class UpdateProfileComponent implements OnInit {
             response.profilePictureUrl
           );
 
-        },
-
-
-        // ========================================================
-        // ERROR
-        // ========================================================
-
-        error: (error: any) => {
+        }
+      })
+      .catch((error: any) => {
 
           this.isLoadingProfile = false;
 
@@ -397,9 +392,7 @@ export class UpdateProfileComponent implements OnInit {
             'Unable to load your profile.'
           );
 
-        }
-
-      });
+        });
 
   }
 

@@ -151,6 +151,16 @@ button:hover {
     margin-top: 12px;
 }
 
+.blog-detail-focus {
+    scroll-margin-top: 104px;
+    animation: blog-detail-arrive .45s cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes blog-detail-arrive {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .detail .close {
     float: right;
 }
@@ -216,6 +226,107 @@ button:hover {
 
 .item-actions {
     flex-wrap: wrap;
+}
+.create-plan-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #eceaf4;
+}
+
+.create-plan-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #4b4960;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.create-plan-form input,
+.create-plan-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #dedbea;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #29263a;
+  font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.create-plan-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.create-plan-form input:focus,
+.create-plan-form textarea:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgb(139 92 246 / 14%);
+}
+
+.create-plan-form button,
+.panel-title button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #8b5cf6, #7041d8);
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.create-plan-form button {
+  justify-self: start;
+  align-self: end;
+}
+
+.create-plan-form button:hover,
+.panel-title button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px rgb(112 65 216 / 22%);
+}
+
+.create-plan-form button:active,
+.panel-title button:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 640px) {
+  .create-plan-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .create-plan-form button {
+    width: 100%;
+  }
+
+  .panel-title {
+    gap: 12px;
+  }
+
+  .panel-title button {
+    flex-shrink: 0;
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-plan-form input,
+  .create-plan-form textarea,
+  .create-plan-form button,
+  .panel-title button {
+    transition: none;
+  }
 }
 
 .plan-grid {

@@ -5,5 +5,8 @@ const config: CapacitorConfig = {
   appName: 'BlogSee',
   webDir: 'dist/blogsee/browser'
 };
+android: {
+  allowMixedContent: true
+};
 
 export default config;

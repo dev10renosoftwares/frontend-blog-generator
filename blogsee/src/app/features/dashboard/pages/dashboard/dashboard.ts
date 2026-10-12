@@ -1,6 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { BlogListDto } from '../../../../ServiceModels/v1/Blog/BlogListDto';
 import { BlogResponseDto } from '../../../../ServiceModels/v1/Blog/BlogResponseDto';
@@ -11,6 +12,7 @@ import { AuthService } from '../../../../core/services/auth';
 import { FeedbackService } from '../../../../core/services/feedback';
 import { BlogService } from '../../../../services/blog';
 import { SidebarComponent } from '../../../../shared/components/sidebar/sidebar';
+import { ResponsiveService } from '../../../../core/services/responsive';
 
 type RawRecord = Record<string, any>;
 
@@ -22,6 +24,7 @@ type RawRecord = Record<string, any>;
   styleUrls: ['./dashboard.css']
 })
 export class Dashboard implements OnInit {
+  showWelcome = signal(false);
   blogs = signal<FeedBlogDto[]>([]);
   blogError = '';
   isLoadingBlogs = true;
@@ -33,22 +36,59 @@ export class Dashboard implements OnInit {
   searchText = '';
   feedbacks: FeedbackDto[] = [];
   private categoriesLoad: Promise<void> | null = null;
+  private welcomeTimer: number | undefined;
+  private currentScreenSize: 'desktop' | 'tablet' | 'mobile' = 'desktop';
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private router: Router,
     private blogService: BlogService,
     private feedbackService: FeedbackService,
-    private authService: AuthService
+    private authService: AuthService,
+    private responsive: ResponsiveService
   ) {}
 
   async ngOnInit(): Promise<void> {
+    this.responsive.screenSize$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(size => {
+        this.currentScreenSize = size;
+        this.updateWelcome(size);
+      });
     await this.loadRecentFeedback();
   }
 
+  private updateWelcome(size: 'desktop' | 'tablet' | 'mobile'): void {
+    if (size === 'desktop') {
+      this.showWelcome.set(false);
+      this.clearWelcomeTimer();
+      return;
+    }
+
+    if (this.showWelcome()) return;
+
+    this.showWelcome.set(true);
+    this.welcomeTimer = window.setTimeout(() => this.dismissWelcome(), 2200);
+  }
+
+  private dismissWelcome(): void {
+    this.showWelcome.set(false);
+    this.clearWelcomeTimer();
+  }
+
+  private clearWelcomeTimer(): void {
+    if (this.welcomeTimer !== undefined) {
+      window.clearTimeout(this.welcomeTimer);
+      this.welcomeTimer = undefined;
+    }
+  }
+
   // Ionic keeps routed pages alive when navigating away. Refresh the feed
-  // every time the dashboard becomes active so newly published posts appear
-  // when the user returns from another page.
   async ionViewWillEnter(): Promise<void> {
+    // Ionic can keep routed pages alive. Start the splash again when the user
+    // returns to the home feed, while other routes remain unaffected.
+    this.updateWelcome(this.currentScreenSize);
+
     if (!this.categoriesLoad) {
       this.categoriesLoad = this.loadCategories().finally(() => {
         this.categoriesLoad = null;

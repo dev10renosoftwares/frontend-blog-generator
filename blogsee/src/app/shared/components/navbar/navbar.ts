@@ -5,7 +5,8 @@ import {
 } from '@angular/core';
 
 import {
-  CommonModule
+  CommonModule,
+  Location
 } from '@angular/common';
 
 import {
@@ -27,10 +28,12 @@ import {
 
 import {
   Router,
+  NavigationEnd,
   RouterLink
 } from '@angular/router';
 
 import {
+  filter,
   Subscription
 } from 'rxjs';
 
@@ -157,6 +160,11 @@ export class Navbar
   private usernameSubscription?:
     Subscription;
 
+  private navigationSubscription?: Subscription;
+  private routeHistory: string[] = [];
+  private currentRoute = '/';
+  private ignoreNextNavigation = false;
+
 
   // =====================================================
   // CONSTRUCTOR
@@ -168,11 +176,36 @@ export class Navbar
 
     private router: Router,
 
+    private location: Location,
+
     private authService: AuthService,
 
     private creditService: CreditService
 
   ) {}
+
+  get showBackButton(): boolean {
+    return this.currentRoute !== '/' && this.currentRoute !== '';
+  }
+
+  goBack(): void {
+    if (this.routeHistory.length > 1) {
+      this.routeHistory.pop();
+      const previousRoute = this.routeHistory[this.routeHistory.length - 1] || '/';
+      this.ignoreNextNavigation = true;
+      void this.router.navigateByUrl(previousRoute).then((navigated) => {
+        if (!navigated) this.ignoreNextNavigation = false;
+      });
+      return;
+    }
+
+    if (window.history.length > 1) {
+      this.location.back();
+      return;
+    }
+
+    void this.router.navigateByUrl('/');
+  }
 
 
   // =====================================================
@@ -180,6 +213,23 @@ export class Navbar
   // =====================================================
 
   ngOnInit(): void {
+
+    this.currentRoute = this.router.url || '/';
+    this.routeHistory = [this.currentRoute];
+    this.navigationSubscription = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        const nextRoute = event.urlAfterRedirects;
+        if (this.ignoreNextNavigation) {
+          this.ignoreNextNavigation = false;
+          this.currentRoute = nextRoute;
+          return;
+        }
+        if (nextRoute !== this.currentRoute) {
+          this.routeHistory.push(nextRoute);
+          this.currentRoute = nextRoute;
+        }
+      });
 
 
     // ===================================================
@@ -877,6 +927,18 @@ getAvailableCredits(): void {
 
   }
 
+  openPublicProfile(): void {
+    this.showUserMenu = false;
+    this.showMobileMenu = false;
+    this.router.navigate(['/userprofile']);
+  }
+
+  openPeopleSearch(): void {
+    this.showUserMenu = false;
+    this.showMobileMenu = false;
+    this.router.navigate(['/people']);
+  }
+
 
   // =====================================================
   // LOGOUT
@@ -937,6 +999,8 @@ getAvailableCredits(): void {
       this.usernameSubscription.unsubscribe();
 
     }
+
+    this.navigationSubscription?.unsubscribe();
 
   }
 

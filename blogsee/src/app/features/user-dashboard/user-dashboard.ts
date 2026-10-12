@@ -183,13 +183,13 @@ async loadTotalBlogs(): Promise<void> {
 
     this.profileService
       .getProfile()
-      .subscribe({
+      .then((response: UserProfileDto) => {
 
         // ===============================================
         // SUCCESS
         // ===============================================
 
-        next: (response: UserProfileDto) => {
+        {
 
           console.log(
             'PROFILE API RESPONSE:',
@@ -312,14 +312,9 @@ async loadTotalBlogs(): Promise<void> {
 
           this.loading = false;
 
-        },
-
-
-        // ===============================================
-        // ERROR
-        // ===============================================
-
-        error: (error: any) => {
+        }
+      })
+      .catch((error: any) => {
 
           console.error(
             'PROFILE ERROR:',
@@ -387,9 +382,7 @@ async loadTotalBlogs(): Promise<void> {
 
           this.loading = false;
 
-        }
-
-      });
+        });
 
   }
 

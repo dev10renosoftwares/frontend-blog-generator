@@ -5,6 +5,11 @@
 <header class="navbar">
   <!-- LOGO -->
   <div class="navbar-left">
+    @if (showBackButton) {
+      <button class="nav-back-btn" type="button" (click)="goBack()" aria-label="Go back to the previous page">
+         <span class="back-arrow" aria-hidden="true">←</span><span>Back</span>
+      </button>
+    }
     <div class="blogsee-logo">
       <div class="ai-robot">
         <div class="antenna"><span></span></div>
@@ -147,6 +152,8 @@
     @if (showUserMenu) {
     <div class="user-dropdown">
       <button type="button" (click)="openProfile()">Profile</button>
+      <button type="button" (click)="openPublicProfile()">Public profile</button>
+      <button type="button" (click)="openPeopleSearch()">Discover writers</button>
       @if (isAdmin) {
       <button type="button" class="admin-menu-item" (click)="openAdminPanel()">
         <span aria-hidden="true">✦</span>

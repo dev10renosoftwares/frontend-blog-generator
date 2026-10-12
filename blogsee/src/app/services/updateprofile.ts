@@ -1,7 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 import { environment } from '../../environments/environment.development';
 
@@ -29,11 +29,9 @@ export class ProfileService {
   // GET PROFILE
   // ============================================================
 
-  getProfile(): Observable<UserProfileDto> {
+  getProfile(): Promise<UserProfileDto> {
 
-    return this.http.get<UserProfileDto>(
-      this.apiUrl
-    );
+    return firstValueFrom(this.http.get<UserProfileDto>(this.apiUrl));
   }
 
 

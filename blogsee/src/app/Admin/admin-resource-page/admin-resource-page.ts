@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AdminApiService } from '../admin-api';
 import {
   AdminBlogDetailsDto, AdminBlogDto, AdminFeedbackDto, AdminIssueDto,
-  AdminPaymentDto, AdminUserDetailsDto, AdminUserDto, BlogListDto, PlanResponseDto
+  AdminPaymentDto, AdminUserDetailsDto, AdminUserDto, BlogListDto, PlanResponseDto,
+  UpdatePlanRequestDto
 } from '../admin.model';
 
 @Component({
@@ -16,6 +17,7 @@ import {
   styleUrl: './admin-resource-page.css'
 })
 export class AdminResourcePageComponent implements OnInit {
+  @ViewChild('blogDetailPanel') private blogDetailPanel?: ElementRef<HTMLElement>;
   section = '';
   title = '';
   error = '';
@@ -75,7 +77,13 @@ export class AdminResourcePageComponent implements OnInit {
   }
 
   async viewBlog(id: number): Promise<void> {
-    try { this.selectedBlog = await this.api.getBlog(id); }
+    try {
+      this.selectedBlog = await this.api.getBlog(id);
+      this.changeDetector.detectChanges();
+      requestAnimationFrame(() => {
+        this.blogDetailPanel?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
     catch { this.error = 'Unable to load blog details.'; }
     finally { this.changeDetector.markForCheck(); }
   }
@@ -116,7 +124,39 @@ export class AdminResourcePageComponent implements OnInit {
     } catch { this.error = 'Unable to resolve issue.'; }
     finally { this.changeDetector.markForCheck(); }
   }
+showCreatePlanForm = false;
 
+newPlan: UpdatePlanRequestDto = {
+  name: '',
+  description: null,
+  price: 0,
+  credits: 0,
+  isActive: true
+};
+
+async createPlan(): Promise<void> {
+  this.error = '';
+  this.message = '';
+
+  try {
+    const created = await this.api.createPlan({
+      name: this.newPlan.name.trim(),
+      description: this.newPlan.description?.trim() || null,
+      price: Number(this.newPlan.price),
+      credits: Number(this.newPlan.credits),
+      isActive: this.newPlan.isActive
+    });
+
+    this.plans = [created, ...this.plans];
+    this.newPlan = { name: '', description: null, price: 0, credits: 0, isActive: true };
+    this.showCreatePlanForm = false;
+    this.message = 'Plan created.';
+  } catch {
+    this.error = 'Unable to create the plan. Check the API response.';
+  } finally {
+    this.changeDetector.markForCheck();
+  }
+}
   async savePlan(plan: PlanResponseDto): Promise<void> {
     try {
       const updated = await this.api.updatePlan(plan.planId, {

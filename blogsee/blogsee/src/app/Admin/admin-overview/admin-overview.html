@@ -1,0 +1,97 @@
+<header class="page-head">
+  <div>
+    <p class="eyebrow">BLOGSEE CONTROL CENTER</p>
+    <h1>Overview</h1>
+    <p>Community activity at a glance.</p>
+  </div>
+
+  <a routerLink="/">Back to Blogsee</a>
+</header>
+
+@if (error) {
+  <p class="notice error">{{ error }}</p>
+}
+
+@if (stats; as s) {
+  <section class="stats-grid" aria-label="Admin statistics">
+    <a class="stat-card" routerLink="/admin/users">
+      <span>♙</span>
+      <div><small>Total users</small><strong>{{ s.totalUsers }}</strong></div>
+      <b>→</b>
+    </a>
+
+    <a class="stat-card" routerLink="/admin/blogs">
+      <span>▤</span>
+      <div><small>Total blogs</small><strong>{{ s.totalBlogs }}</strong></div>
+      <b>→</b>
+    </a>
+
+    <a class="stat-card" routerLink="/admin/approvals">
+      <span>✧</span>
+      <div><small>Published blogs</small><strong>{{ s.totalPublishedBlogs }}</strong></div>
+      <b>→</b>
+    </a>
+
+    <a class="stat-card" routerLink="/admin/payments">
+      <span>＄</span>
+      <div><small>Payments</small><strong>{{ s.totalPayments }}</strong></div>
+      <b>→</b>
+    </a>
+
+    <a class="stat-card" routerLink="/admin/feedback">
+      <span>♡</span>
+      <div><small>Feedback</small><strong>{{ s.totalFeedback }}</strong></div>
+      <b>→</b>
+    </a>
+
+    <a class="stat-card" routerLink="/admin/issues">
+      <span>⚑</span>
+      <div><small>Pending issues</small><strong>{{ s.pendingIssues }}</strong></div>
+      <b>→</b>
+    </a>
+  </section>
+}
+
+@if (analytics; as a) {
+  <section class="panels">
+    <article class="panel">
+      <p class="eyebrow">ENGAGEMENT</p>
+      <h2>Community activity</h2>
+
+      @for (bar of bars; track bar.label) {
+        <div class="bar-row">
+          <span>{{ bar.label }}</span>
+          <div class="track">
+            <i [style.width.%]="bar.width"></i>
+          </div>
+          <b>{{ bar.value }}</b>
+        </div>
+      }
+    </article>
+
+    <article class="panel">
+      <p class="eyebrow">PLATFORM</p>
+      <h2>Highlights</h2>
+
+      <p class="summary-row">
+        <span>Active users</span>
+        <b>{{ a.activeUsers }}</b>
+      </p>
+
+      <p class="summary-row">
+        <span>Published blogs</span>
+        <b>{{ a.publishedBlogs }}</b>
+      </p>
+
+      <p class="summary-row">
+        <span>Revenue</span>
+        <b>{{ a.totalRevenue | currency }}</b>
+      </p>
+
+      <p class="summary-row">
+        <span>Pending feedback</span>
+        <b>{{ stats?.pendingFeedback ?? 0 }}</b>
+      </p>
+    </article>
+  </section>
+}

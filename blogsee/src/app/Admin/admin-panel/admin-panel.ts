@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
@@ -36,6 +36,7 @@ type AdminSection =
   styleUrl: './admin-panel.css'
 })
 export class AdminPanelComponent implements OnInit {
+  @ViewChild('blogDetailPanel') private blogDetailPanel?: ElementRef<HTMLElement>;
   section: AdminSection = 'overview';
   errorMessage = '';
   successMessage = '';
@@ -174,6 +175,10 @@ get chartBars(): { label: string; value: number; width: number }[] {
     this.errorMessage = '';
     try {
       this.selectedBlog = await this.api.getBlog(blogId);
+      this.changeDetector.detectChanges();
+      requestAnimationFrame(() => {
+        this.blogDetailPanel?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     } catch {
       this.errorMessage = 'Could not load this blog.';
     } finally {

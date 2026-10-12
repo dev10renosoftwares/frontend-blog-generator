@@ -197,7 +197,7 @@
             </section>
 
             @if (selectedUser; as user) {
-            <section class="panel detail-panel">
+            <section #blogDetailPanel id="admin-blog-detail" class="panel detail-panel blog-detail-focus" tabindex="-1" aria-label="Selected blog details">
                 <div class="panel-heading">
                     <div>
                         <p class="eyebrow">USER PROFILE</p>

@@ -12,7 +12,7 @@ type JsonRecord = Record<string, unknown>;
 
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
-  private readonly url = `${environment.apiUrl}/Admin`;
+  private readonly url = `${environment.apiUrl}`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -89,26 +89,31 @@ export class AdminApiService {
     return value as T;
   }
 
-  getDashboard(): Promise<DashboardStatsDto> { return this.getOne('/dashboard'); }
-  getStatistics(): Promise<AdminStatisticsDto> { return this.getOne('/statistics'); }
-  getUsers(): Promise<AdminUserDto[]> { return this.getList('/users'); }
-  getUser(id: number): Promise<AdminUserDetailsDto> { return this.getOne(`/users/${id}`); }
-  getUserPayments(id: number): Promise<AdminPaymentDto[]> { return this.getList(`/users/${id}/payments`); }
-  getUserPendingApprovalBlogs(id: number): Promise<BlogListDto[]> { return this.getList(`/users/${id}/blogs/pending-approval`); }
-  getBlogs(): Promise<AdminBlogDto[]> { return this.getList('/blogs'); }
-  getBlog(id: number): Promise<AdminBlogDetailsDto> { return this.getOne(`/blogs/${id}`); }
-  deleteBlog(id: number): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.url}/blogs/${id}`)); }
-  getPendingApprovalBlogs(): Promise<BlogListDto[]> { return this.getList('/blogs/pending-approval'); }
-  getBlogApproval(id: number): Promise<BlogDetailsDto> { return this.getOne(`/blogs/${id}/approval`); }
-  rejectBlog(id: number): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.url}/blogs/${id}/reject`, null)); }
-  getPayments(): Promise<AdminPaymentDto[]> { return this.getList('/payments'); }
-  getFeedback(): Promise<AdminFeedbackDto[]> { return this.getList('/feedback'); }
-  getIssues(): Promise<AdminIssueDto[]> { return this.getList('/issues'); }
-  resolveIssue(id: number): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.url}/issues/${id}/resolve`, null)); }
-  getPlans(): Promise<PlanResponseDto[]> { return this.getList('/plans'); }
+  getDashboard(): Promise<DashboardStatsDto> { return this.getOne('/Admin/dashboard'); }
+  getStatistics(): Promise<AdminStatisticsDto> { return this.getOne('/Admin/statistics'); }
+  getUsers(): Promise<AdminUserDto[]> { return this.getList('/Admin/users'); }
+  getUser(id: number): Promise<AdminUserDetailsDto> { return this.getOne(`/Admin/users/${id}`); }
+  getUserPayments(id: number): Promise<AdminPaymentDto[]> { return this.getList(`/Admin/users/${id}/payments`); }
+  getUserPendingApprovalBlogs(id: number): Promise<BlogListDto[]> { return this.getList(`/Admin/users/${id}/blogs/pending-approval`); }
+  getBlogs(): Promise<AdminBlogDto[]> { return this.getList('/Admin/blogs'); }
+  getBlog(id: number): Promise<AdminBlogDetailsDto> { return this.getOne(`/Admin/blogs/${id}`); }
+  deleteBlog(id: number): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.url}/Admin/blogs/${id}`)); }
+  getPendingApprovalBlogs(): Promise<BlogListDto[]> { return this.getList('/Admin/blogs/pending-approval'); }
+  getBlogApproval(id: number): Promise<BlogDetailsDto> { return this.getOne(`/Admin/blogs/${id}/approval`); }
+  rejectBlog(id: number): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.url}/Admin/blogs/${id}/reject`, null)); }
+  getPayments(): Promise<AdminPaymentDto[]> { return this.getList('/Admin/payments'); }
+  getFeedback(): Promise<AdminFeedbackDto[]> { return this.getList('/Admin/feedback'); }
+  getIssues(): Promise<AdminIssueDto[]> { return this.getList('/Admin/issues'); }
+  resolveIssue(id: number): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.url}/Admin/issues/${id}/resolve`, null)); }
+  getPlans(): Promise<PlanResponseDto[]> { return this.getList('/Plans'); }
   updatePlan(id: number, body: UpdatePlanRequestDto): Promise<PlanResponseDto> {
-    return firstValueFrom(this.http.put<unknown>(`${this.url}/plans/${id}`, body))
+    return firstValueFrom(this.http.put<unknown>(`${this.url}/Admin/plans/${id}`, body))
       .then(response => this.unwrapObject<PlanResponseDto>(response));
   }
-  deletePlan(id: number): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.url}/plans/${id}`)); }
+  deletePlan(id: number): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.url}/Admin/plans/${id}`)); }
+createPlan(body: UpdatePlanRequestDto): Promise<PlanResponseDto> {
+  return firstValueFrom(
+    this.http.post<unknown>(`${this.url}/Admin/plans`, body)
+  ).then(response => this.unwrapObject<PlanResponseDto>(response));
+}
 }

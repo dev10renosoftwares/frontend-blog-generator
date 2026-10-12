@@ -120,7 +120,7 @@
     </section>
 
     @if (selectedBlog; as blog) {
-      <section class="panel detail">
+      <section #blogDetailPanel id="admin-blog-detail" class="panel detail blog-detail-focus" tabindex="-1" aria-label="Selected blog details">
         <button class="close" (click)="selectedBlog = null">Close</button>
         <h2>{{ blog.title }}</h2>
         <p>{{ blog.views }} views · {{ blog.likes }} likes</p>
@@ -258,6 +258,57 @@
   }
 
   @case ('plans') {
+    <section class="panel">
+  <div class="panel-title">
+    <h2>Create Plans</h2>
+    <button type="button" (click)="showCreatePlanForm = !showCreatePlanForm">
+      {{ showCreatePlanForm ? 'Cancel' : 'Create plan' }}
+    </button>
+  </div>
+
+  @if (showCreatePlanForm) {
+    <form class="create-plan-form" (ngSubmit)="createPlan()">
+      <label>
+        Name
+        <input
+          name="newPlanName"
+          [(ngModel)]="newPlan.name"
+          required
+          maxlength="100">
+      </label>
+
+      <label>
+        Description
+        <textarea
+          name="newPlanDescription"
+          [(ngModel)]="newPlan.description">
+        </textarea>
+      </label>
+
+      <label>
+        Price
+        <input
+          name="newPlanPrice"
+          type="number"
+          [(ngModel)]="newPlan.price"
+          min="0"
+          required>
+      </label>
+
+      <label>
+        Credits
+        <input
+          name="newPlanCredits"
+          type="number"
+          [(ngModel)]="newPlan.credits"
+          min="1"
+          required>
+      </label>
+
+      <button type="submit">Save plan</button>
+    </form>
+  }
+</section>
     <section class="plan-grid">
       @for (plan of plans; track plan.planId) {
         <article class="plan-card">

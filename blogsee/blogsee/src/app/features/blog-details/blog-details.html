@@ -1,0 +1,688 @@
+<ion-content class="page-ion-content">
+
+<div class="blog-details-page">
+
+    <!-- ==================== TOP BAR ==================== -->
+    <div class="details-topbar">
+
+        <button
+            type="button"
+            class="back-btn"
+            (click)="goBack()">
+
+            <span>←</span>
+            <span>Back to Feed</span>
+
+        </button>
+
+    </div>
+
+
+    <!-- ==================== MAIN LAYOUT ==================== -->
+    <div class="blog-layout">
+
+
+        <!-- ==================== LEFT INTERACTION RAIL ==================== -->
+        <aside class="interaction-rail">
+
+            <!-- LIKE -->
+            <button
+                type="button"
+                class="interaction-btn"
+                [class.active]="isLiked"
+                (click)="likeBlog()">
+
+                <span class="interaction-icon">
+                    {{ isLiked ? '♥' : '♡' }}
+                </span>
+
+                <span class="interaction-count">
+                    {{ blog?.likeCount || 0 }}
+                </span>
+
+                <span class="interaction-label">
+                    {{ isLiked ? 'Liked' : 'Like' }}
+                </span>
+
+            </button>
+
+
+            <!-- COMMENT -->
+            <button
+                type="button"
+                class="interaction-btn"
+                (click)="focusCommentBox()">
+
+                <span class="interaction-icon">
+                    💬
+                </span>
+
+                <span class="interaction-count">
+                    {{ blog?.commentCount || 0 }}
+                </span>
+
+                <span class="interaction-label">
+                    Comment
+                </span>
+
+            </button>
+
+
+            <!-- REPOST -->
+            <button
+                type="button"
+                class="interaction-btn"
+                [class.active]="isReposted"
+                (click)="repostBlog()">
+
+                <span class="interaction-icon">
+                    ↻
+                </span>
+
+                <span class="interaction-label">
+                    {{ isReposted ? 'Reposted' : 'Repost' }}
+                </span>
+
+            </button>
+
+
+            <!-- SAVE -->
+            <button
+                type="button"
+                class="interaction-btn"
+                [class.active]="isSaved"
+                (click)="saveBlog()">
+
+                <span class="interaction-icon">
+                    {{ isSaved ? '★' : '☆' }}
+                </span>
+
+                <span class="interaction-label">
+                    {{ isSaved ? 'Saved' : 'Save' }}
+                </span>
+
+            </button>
+
+        </aside>
+
+
+
+        <!-- ==================== BLOG CONTENT ==================== -->
+        <main class="blog-main">
+
+
+            <!-- ERROR -->
+            <div
+                *ngIf="blogError"
+                class="error-box">
+
+                <div class="error-icon">
+                    !
+                </div>
+
+                <div>
+                    {{ blogError }}
+                </div>
+
+            </div>
+
+
+
+            <!-- BLOG -->
+            <article
+                *ngIf="blog"
+                class="blog-card">
+
+
+                <!-- CATEGORY -->
+                <div class="category-row">
+
+                    <span class="category-badge">
+                        {{ blog.categoryName || 'General' }}
+                    </span>
+
+                </div>
+
+
+
+                <!-- TITLE -->
+                <h1 class="blog-title">
+                    {{ blog.title || 'Untitled Blog' }}
+                </h1>
+
+
+
+                <!-- AUTHOR -->
+                <div class="author-row">
+
+                    <div class="author-avatar">
+                        {{ getAuthorInitial() }}
+                    </div>
+
+
+                    <div class="author-details">
+
+                        <span class="author-name">
+                            {{ blog.authorName || 'User' }}
+                        </span>
+
+
+                        <div class="author-meta">
+
+                            <span>
+                                {{ formatDate(blog.publishedAt) }}
+                            </span>
+
+                            <span>•</span>
+
+                            <span>
+                                {{ getReadTime() }} min read
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- COVER IMAGE -->
+                <div
+                    class="blog-cover"
+                    *ngIf="blog.coverImageUrl">
+
+                    <img
+                        [src]="blog.coverImageUrl"
+                        [alt]="blog.title || 'Blog cover image'"
+                        class="cover-image">
+
+                </div>
+
+
+
+                <!-- EXCERPT -->
+                <p
+                    *ngIf="blog.excerpt"
+                    class="blog-excerpt">
+
+                    {{ blog.excerpt }}
+
+                </p>
+
+
+
+                <!-- CONTENT -->
+                <div
+                    *ngIf="blog.content"
+                    class="blog-content">
+
+                    {{ blog.content }}
+
+                </div>
+
+
+
+                <!-- EMPTY CONTENT -->
+                <div
+                    *ngIf="!blog.content"
+                    class="content-empty">
+
+                    <div class="empty-content-icon">
+                        ◉
+                    </div>
+
+                    <p>
+                        Blog content is not available.
+                    </p>
+
+                </div>
+
+
+
+                <!-- TAGS -->
+                <div
+                    *ngIf="blog.tags && blog.tags.length > 0"
+                    class="tags-section">
+
+                    <span
+                        *ngFor="let tag of blog.tags"
+                        class="tag">
+
+                        #{{ tag }}
+
+                    </span>
+
+                </div>
+
+
+
+                <!-- BLOG STATS -->
+                <div class="blog-stats">
+
+                    <span>
+                        👁
+                        {{ blog.viewCount || 0 }}
+                        views
+                    </span>
+
+                    <span>
+                        ♥
+                        {{ blog.likeCount || 0 }}
+                        likes
+                    </span>
+
+                    <span>
+                        💬
+                        {{ blog.commentCount || 0 }}
+                        comments
+                    </span>
+
+                </div>
+
+            </article>
+
+
+
+            <!-- NO BLOG -->
+            <div
+                *ngIf="!blog && !blogError"
+                class="empty-state">
+
+                <div class="robot-icon">
+                    ◉
+                </div>
+
+                <h2>
+                    Blog could not be displayed
+                </h2>
+
+                <p>
+                    The blog request completed, but no blog data was found.
+                </p>
+
+            </div>
+
+
+
+            <!-- ==================== COMMENTS ==================== -->
+            <section
+                *ngIf="blog"
+                class="comments-section">
+
+
+                <!-- COMMENTS HEADER -->
+                <div class="section-heading">
+
+                    <div>
+
+                        <span class="section-kicker">
+                            COMMUNITY
+                        </span>
+
+                        <h2>
+                            Comments
+                        </h2>
+
+                    </div>
+
+
+                    <span class="comment-count">
+                        {{ comments.length }}
+                    </span>
+
+                </div>
+
+
+
+                <!-- COMMENT INPUT -->
+                <div class="comment-input-card">
+
+
+                    <!-- CURRENT USER -->
+                    <div class="current-user-avatar">
+                        U
+                    </div>
+
+
+                    <div class="comment-input-wrapper">
+
+                        <textarea
+                            #commentTextArea
+                            [(ngModel)]="commentText"
+                            placeholder="Share your thoughts..."
+                            rows="3">
+                        </textarea>
+
+
+                        <div class="comment-input-footer">
+
+                            <span>
+                                Be respectful and constructive.
+                            </span>
+
+
+                            <button
+                                type="button"
+                                class="purple-btn"
+                                (click)="addComment()"
+                                [disabled]="!commentText.trim()">
+
+                                Post Comment
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- COMMENT ERROR -->
+                <div
+                    *ngIf="commentError"
+                    class="comment-error">
+
+                    {{ commentError }}
+
+                </div>
+
+
+
+                <!-- COMMENTS LIST -->
+                <div class="comments-list">
+
+
+                    <!-- COMMENT -->
+                    <div
+                        *ngFor="let comment of comments; trackBy: trackComment"
+                        class="comment-card">
+
+
+                        <!-- COMMENT AVATAR -->
+                        <div class="comment-avatar">
+
+                            {{ getCommentInitial(comment) }}
+
+                        </div>
+
+
+                        <!-- COMMENT BODY -->
+                        <div class="comment-body">
+
+
+                            <!-- COMMENT HEADER -->
+                            <div class="comment-header">
+
+                                <div>
+
+                                    <span class="comment-user">
+                                        {{ comment.userName || 'User' }}
+                                    </span>
+
+                                    <span class="comment-date">
+                                        {{ formatCommentDate(comment.createdAt) }}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+
+                            <!-- NORMAL COMMENT -->
+                            <p
+                                *ngIf="editingCommentId !== comment.commentId"
+                                class="comment-text">
+
+                                {{ comment.content }}
+
+                            </p>
+
+
+
+                            <!-- EDIT COMMENT -->
+                            <div
+                                *ngIf="editingCommentId === comment.commentId"
+                                class="edit-comment-box">
+
+
+                                <textarea
+                                    [(ngModel)]="editingCommentText"
+                                    rows="3">
+                                </textarea>
+
+
+                                <div class="edit-actions">
+
+                                    <button
+                                        type="button"
+                                        class="purple-btn"
+                                        (click)="updateComment()">
+
+                                        Update
+
+                                    </button>
+
+
+                                    <button
+                                        type="button"
+                                        class="cancel-btn"
+                                        (click)="cancelEditComment()">
+
+                                        Cancel
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+
+
+                            <!-- COMMENT ACTIONS -->
+                            <div
+                                *ngIf="editingCommentId !== comment.commentId"
+                                class="comment-actions">
+
+
+                                <button
+                                    type="button"
+                                    (click)="likeComment(comment)">
+
+                                    ♡ Like
+
+                                </button>
+
+
+                                <button
+                                    type="button"
+                                    (click)="startEditComment(comment)">
+
+                                    Edit
+
+                                </button>
+
+
+                                <button
+                                    type="button"
+                                    (click)="deleteComment(comment.commentId)">
+
+                                    Delete
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+
+                    <!-- NO COMMENTS -->
+                    <div
+                        *ngIf="comments.length === 0"
+                        class="no-comments">
+
+                        <div class="no-comments-icon">
+                            ✦
+                        </div>
+
+                        <h3>
+                            Start the conversation
+                        </h3>
+
+                        <p>
+                            Be the first person to share your thoughts.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+
+
+        <!-- ==================== RIGHT SIDEBAR ==================== -->
+        <aside
+            *ngIf="blog"
+            class="blog-sidebar">
+
+
+            <!-- AUTHOR CARD -->
+            <div class="author-card">
+
+                <div class="robot-glow"></div>
+
+
+                <div class="sidebar-author-avatar">
+                    {{ getAuthorInitial() }}
+                </div>
+
+
+                <span class="author-label">
+                    WRITTEN BY
+                </span>
+
+
+                <h3>
+                    {{ blog.authorName || 'User' }}
+                </h3>
+
+
+                <p>
+                    Creator of this blog
+                </p>
+
+
+                <button
+                    type="button"
+                    class="follow-btn"
+                    [class.following]="isFollowingAuthor"
+                    (click)="followAuthor()">
+
+                    {{ isFollowingAuthor ? '✓ Following' : '+ Follow' }}
+
+                </button>
+
+            </div>
+
+
+
+            <!-- BLOG INFO -->
+            <div class="sidebar-card">
+
+                <span class="sidebar-kicker">
+                    BLOG INFO
+                </span>
+
+
+                <div class="info-row">
+
+                    <span>
+                        Category
+                    </span>
+
+                    <strong>
+                        {{ blog.categoryName || 'General' }}
+                    </strong>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span>
+                        Words
+                    </span>
+
+                    <strong>
+                        {{ blog.wordCount || 0 }}
+                    </strong>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span>
+                        Reading time
+                    </span>
+
+                    <strong>
+                        {{ getReadTime() }} min
+                    </strong>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span>
+                        Views
+                    </span>
+
+                    <strong>
+                        {{ blog.viewCount || 0 }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- QUICK ROBOT CARD -->
+            <div class="sidebar-card robot-info-card">
+
+                <div class="robot-small">
+                    ◉
+                </div>
+
+                <div>
+
+                    <span class="sidebar-kicker">
+                        BLOGSEE AI
+                    </span>
+
+                    <p>
+                        Discover ideas, insights and stories from the BLOGSEE community.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+</div>
+
+</ion-content>

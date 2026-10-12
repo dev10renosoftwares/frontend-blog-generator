@@ -1,287 +1,103 @@
-import { IonContent } from '@ionic/angular';
-import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
-interface User {
-  username: string;
-  handle: string;
-  profileImage: string;
-  bio: string;
-  about: string;
-  followers: number;
-  following: number;
-  blogs: number;
-  verified: boolean;
-  online: boolean;
-}
-
-interface Blog {
-  title: string;
-  description: string;
-  content: string;
-  category: string;
-  date: string;
-  readTime: number;
-
-  liked: boolean;
-  reposted: boolean;
-  saved: boolean;
-}
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { IonContent } from '@ionic/angular';
+import { PublicUserProfileDto } from '../ServiceModels/v1/Profile/PublicUserProfileDto';
+import { PublicUserBlogDto } from '../ServiceModels/v1/Profile/PublicUserBlogDto';
+import { UserStatsDto } from '../ServiceModels/v1/Profile/UserStatsDto';
+import { ProfileService } from '../services/profile';
 
 @Component({
   selector: 'app-user-profile',
+  standalone: true,
+  imports: [IonContent, CommonModule, RouterLink],
   templateUrl: './user-profile.html',
-  imports:[
-    IonContent,CommonModule],
   styleUrls: ['./user-profile.css']
 })
-export class UserProfile {
-
-  isFollowing = false;
-
+export class UserProfile implements OnInit {
+  userId = 0;
+  currentUserId = 0;
+  profile: PublicUserProfileDto | null = null;
+  stats: UserStatsDto | null = null;
+  blogs: PublicUserBlogDto[] = [];
   searchBlog = '';
+  loading = true;
+  followingBusy = false;
+  error = '';
 
-  selectedBlog: Blog | null = null;
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly profiles: ProfileService,
+    private readonly cdr: ChangeDetectorRef
+  ) {}
 
+  ngOnInit(): void {
+    const authUser = this.readAuthUser();
+    this.currentUserId = Number(authUser?.userId ?? authUser?.id ?? authUser?.UserId ?? 0) || 0;
+    this.userId = Number(this.route.snapshot.paramMap.get('userId')) || this.currentUserId;
+    void this.loadProfile();
+  }
 
-  user: User = {
+  get isOwnProfile(): boolean { return this.userId > 0 && this.userId === this.currentUserId; }
+  get displayName(): string { return this.profile?.userName || 'Blogsee member'; }
+  get avatarUrl(): string {
+    return this.profile?.profilePictureUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(this.displayName)}&background=ede7ff&color=6545c5`;
+  }
+  get filteredBlogs(): PublicUserBlogDto[] {
+    const term = this.searchBlog.trim().toLocaleLowerCase();
+    return term ? this.blogs.filter((blog) => `${blog.title} ${blog.content ?? ''}`.toLocaleLowerCase().includes(term)) : this.blogs;
+  }
 
-    username: 'Sarah Khan',
-
-    handle: 'sarah_khan',
-
-    profileImage:
-      'https://i.pravatar.cc/400?img=47',
-
-    bio:
-      'AI enthusiast • Content Writer • Exploring technology and ideas',
-
-    about:
-      'I love writing about artificial intelligence, technology, creativity and the future of digital experiences. I share my thoughts, experiments and things I learn along the way.',
-
-    followers: 1248,
-
-    following: 386,
-
-    blogs: 42,
-
-    verified: true,
-
-    online: true
-
-  };
-
-
-  blogs: Blog[] = [
-
-    {
-      title: 'The Future of Artificial Intelligence',
-
-      description:
-        'Artificial intelligence is rapidly changing the way we work, communicate and create. But where exactly are we heading next?',
-
-      content:
-        `Artificial intelligence has moved far beyond being a futuristic concept. Today, AI is becoming part of everyday life, from the applications we use to the way businesses make decisions.
-
-The next stage of AI will focus heavily on collaboration between humans and intelligent systems. Instead of replacing every task performed by humans, AI will increasingly become a tool that helps people work faster, discover new ideas and make better decisions.
-
-One of the most interesting developments is the growth of generative AI. Systems can now create text, images, code and other forms of content within seconds. This has opened new possibilities for writers, designers, developers and businesses.
-
-However, the future of AI is not only about technology. Questions surrounding privacy, responsibility, transparency and ethical use will become increasingly important.
-
-The most successful future will therefore not simply be about creating more powerful AI systems. It will be about building systems that are useful, responsible and designed around human needs.
-
-As AI continues to evolve, the people who learn how to work alongside these technologies will have an opportunity to shape the future rather than simply experience it.`,
-
-      category: 'Artificial Intelligence',
-
-      date: '24 Aug, 2026',
-
-      readTime: 6,
-
-      liked: false,
-
-      reposted: false,
-
-      saved: false
-    },
-
-
-    {
-      title: 'Designing Better Digital Experiences',
-
-      description:
-        'Good design is not just about making an interface look beautiful. It is about making technology easier and more enjoyable to use.',
-
-      content:
-        `A great digital experience begins with understanding the person who will use the product.
-
-Designers often focus heavily on colors, typography and visual elements, but these are only part of the experience. The most important question is whether the user can accomplish what they came to do without unnecessary confusion.
-
-Simple navigation, clear hierarchy and consistent interactions can dramatically improve usability.
-
-Another important aspect of modern design is accessibility. Digital products should be designed so that people with different abilities can interact with them comfortably.
-
-Good design also requires continuous improvement. User feedback, analytics and real-world observations can reveal problems that may not have been obvious during the initial design process.
-
-Ultimately, successful design combines creativity with empathy. When designers understand the needs and frustrations of their users, they can create experiences that feel natural rather than complicated.`,
-
-      category: 'UI/UX',
-
-      date: '20 Aug, 2026',
-
-      readTime: 5,
-
-      liked: false,
-
-      reposted: false,
-
-      saved: false
-    },
-
-
-    {
-      title: 'How Technology Is Changing Education',
-
-      description:
-        'Technology is creating new opportunities for students to learn, collaborate and access information from almost anywhere.',
-
-      content:
-        `Education has always evolved alongside technology. From printed books to computers and smartphones, every generation has experienced new tools that changed how knowledge is shared.
-
-Today, artificial intelligence, online learning platforms and interactive applications are transforming the classroom.
-
-Students can access educational material from almost anywhere and learn at a pace that suits them. Teachers can also use technology to understand student progress and provide more personalized support.
-
-However, technology should not replace the human side of education. Teachers continue to play an important role in mentorship, motivation and helping students develop critical thinking skills.
-
-The future of education will likely combine technology with human interaction rather than choosing one over the other.`,
-
-      category: 'Technology',
-
-      date: '15 Aug, 2026',
-
-      readTime: 7,
-
-      liked: false,
-
-      reposted: false,
-
-      saved: false
+  async loadProfile(): Promise<void> {
+    if (!this.userId) {
+      this.loading = false;
+      this.error = 'Sign in to view your profile, or open a profile from a user card.';
+      return;
     }
-
-  ];
-
-
-  get filteredBlogs(): Blog[] {
-
-    if (!this.searchBlog.trim()) {
-      return this.blogs;
+    this.loading = true;
+    this.error = '';
+    try {
+      const [profile, stats, blogs] = await Promise.all([
+        this.profiles.getPublicProfile(this.userId),
+        this.profiles.getStats(this.userId).catch(() => null),
+        this.profiles.getUserBlogs(this.userId).catch(() => [])
+      ]);
+      this.profile = profile;
+      this.stats = stats;
+      this.blogs = blogs;
+      if (!profile) this.error = 'This profile could not be found.';
+    } catch (error: any) {
+      this.error = this.profiles.getRequestErrorMessage(error, 'We could not load this profile. Please try again.');
+    } finally {
+      this.loading = false;
+      this.cdr.detectChanges();
     }
-
-    const search =
-      this.searchBlog.toLowerCase().trim();
-
-    return this.blogs.filter(blog =>
-      blog.title
-        .toLowerCase()
-        .includes(search) ||
-
-      blog.category
-        .toLowerCase()
-        .includes(search) ||
-
-      blog.description
-        .toLowerCase()
-        .includes(search)
-    );
-
   }
 
-
-  toggleFollow(): void {
-
-    this.isFollowing = !this.isFollowing;
-
-    if (this.isFollowing) {
-
-      this.user.followers++;
-
-    } else {
-
-      this.user.followers--;
-
+  async toggleFollow(): Promise<void> {
+    if (!this.profile || this.followingBusy || this.isOwnProfile) return;
+    this.followingBusy = true;
+    try {
+      if (this.profile.isFollowing) await this.profiles.unfollow(this.userId);
+      else await this.profiles.follow(this.userId);
+      this.profile = {
+        ...this.profile,
+        isFollowing: !this.profile.isFollowing,
+        followersCount: Math.max(0, this.profile.followersCount + (this.profile.isFollowing ? -1 : 1))
+      };
+      if (this.stats) this.stats = { ...this.stats, followersCount: this.profile.followersCount };
+    } catch (error: any) {
+      this.error = this.profiles.getRequestErrorMessage(error, 'Your follow update could not be saved.');
+    } finally {
+      this.followingBusy = false;
+      this.cdr.detectChanges();
     }
-
   }
 
-
-  openBlog(blog: Blog): void {
-
-    this.selectedBlog = blog;
-
-    document.body.style.overflow = 'hidden';
-
+  private readAuthUser(): any {
+    try {
+      const raw = JSON.parse(localStorage.getItem('user') || 'null');
+      return raw?.data?.user ?? raw?.data?.User ?? raw?.data ?? raw?.user ?? raw?.User ?? raw;
+    } catch { return null; }
   }
-
-
-  closeBlog(): void {
-
-    this.selectedBlog = null;
-
-    document.body.style.overflow = '';
-
-  }
-
-
-  likeBlog(blog: Blog): void {
-
-    blog.liked = !blog.liked;
-
-  }
-
-
-  commentBlog(blog: Blog): void {
-
-    console.log(
-      'Open comments for:',
-      blog.title
-    );
-
-  }
-
-
-  repostBlog(blog: Blog): void {
-
-    blog.reposted = !blog.reposted;
-
-  }
-
-
-  saveBlog(blog: Blog): void {
-
-    blog.saved = !blog.saved;
-
-  }
-
-
-  openFollowers(): void {
-
-    console.log(
-      'Open followers of',
-      this.user.username
-    );
-
-  }
-
-
-  openFollowing(): void {
-
-    console.log(
-      'Open following of',
-      this.user.username
-    );
-
-  }
-
 }

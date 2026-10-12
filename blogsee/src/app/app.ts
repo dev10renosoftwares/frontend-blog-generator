@@ -3,6 +3,7 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { Navbar } from './shared/components/navbar/navbar';
 import { AuthRequiredComponent } from './shared/components/auth-required/auth-required';
 import { MobileBottomNavComponent } from './shared/components/mobile-bottom-nav/mobile-bottom-nav';
+import{ HomeComponent } from './home/home';
 
 @Component({
   selector: 'app-root',
@@ -12,7 +13,8 @@ import { MobileBottomNavComponent } from './shared/components/mobile-bottom-nav/
     IonRouterOutlet,
     AuthRequiredComponent,
     Navbar,
-    MobileBottomNavComponent
+    MobileBottomNavComponent,
+    HomeComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.css'

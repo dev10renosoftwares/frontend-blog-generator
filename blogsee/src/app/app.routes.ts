@@ -14,6 +14,9 @@ import { Followers } from './followers/followers';
 import { Following } from './following/following';
 import { UserProfile } from './user-profile/user-profile';
 import { Likedblog } from './likedblog/likedblog';
+import { SavedBlogs } from './saved-blogs/saved-blogs';
+import { ProfileActivity } from './profile-activity/profile-activity';
+import { PeopleSearch } from './people-search/people-search';
 import{ Createprompt } from './createprompt/createprompt';
 import { UserBlogs } from './userblogs/userblogs';
 import { Guidlines } from './guidlines/guidlines';
@@ -21,11 +24,12 @@ import { AdminPanelComponent } from './Admin/admin-panel/admin-panel';
 import { AdminLayoutComponent} from './Admin/admin-layout/admin-layout';
 import { AdminOverviewComponent} from './Admin/admin-overview/admin-overview';
 import { AdminResourcePageComponent } from './Admin/admin-resource-page/admin-resource-page';
+import { HomeComponent } from './home/home';
 
 export const routes: Routes = [
 
   {
-    path: '',
+    path: '',   
     component: Dashboard
   },
 
@@ -82,7 +86,15 @@ export const routes: Routes = [
     component: Followers
   },
   {
+    path: 'followers/:userId',
+    component: Followers
+  },
+  {
     path: 'following',
+    component: Following
+  },
+  {
+    path: 'following/:userId',
     component: Following
   },
   {
@@ -90,8 +102,24 @@ export const routes: Routes = [
     component: UserProfile
   },
   {
+    path: 'userprofile/:userId',
+    component: UserProfile
+  },
+  {
     path: 'likedblog',
     component: Likedblog
+  },
+  {
+    path: 'saved-blogs',
+    component: SavedBlogs
+  },
+  {
+    path: 'activity',
+    component: ProfileActivity
+  },
+  {
+    path: 'people',
+    component: PeopleSearch
   },
  {
     path: 'createdblog/:blogId',
