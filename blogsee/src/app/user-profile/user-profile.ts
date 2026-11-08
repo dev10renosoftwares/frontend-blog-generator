@@ -1,103 +1,145 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { IonContent } from '@ionic/angular';
-import { PublicUserProfileDto } from '../ServiceModels/v1/Profile/PublicUserProfileDto';
+import { IonContent } from '@ionic/angular/ion-content';
+import { AuthService } from '../core/services/auth';
 import { PublicUserBlogDto } from '../ServiceModels/v1/Profile/PublicUserBlogDto';
+import { PublicUserProfileDto } from '../ServiceModels/v1/Profile/PublicUserProfileDto';
 import { UserStatsDto } from '../ServiceModels/v1/Profile/UserStatsDto';
 import { ProfileService } from '../services/profile';
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [IonContent, CommonModule, RouterLink],
   templateUrl: './user-profile.html',
-  styleUrls: ['./user-profile.css']
+  imports: [IonContent, CommonModule, RouterLink],
+  styleUrl: './user-profile.css'
 })
 export class UserProfile implements OnInit {
-  userId = 0;
-  currentUserId = 0;
   profile: PublicUserProfileDto | null = null;
-  stats: UserStatsDto | null = null;
   blogs: PublicUserBlogDto[] = [];
-  searchBlog = '';
-  loading = true;
+  stats: UserStatsDto | null = null;
+  userId: number | null = null;
+  isOwnProfile = false;
   followingBusy = false;
+  loading = true;
   error = '';
+  searchBlog = '';
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly profiles: ProfileService,
+    private readonly authService: AuthService,
     private readonly cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    const authUser = this.readAuthUser();
-    this.currentUserId = Number(authUser?.userId ?? authUser?.id ?? authUser?.UserId ?? 0) || 0;
-    this.userId = Number(this.route.snapshot.paramMap.get('userId')) || this.currentUserId;
-    void this.loadProfile();
+    this.route.paramMap.subscribe((params) => {
+      const idParam = params.get('userId');
+      void this.loadProfile(idParam);
+    });
   }
 
-  get isOwnProfile(): boolean { return this.userId > 0 && this.userId === this.currentUserId; }
-  get displayName(): string { return this.profile?.userName || 'Blogsee member'; }
+  get displayName(): string {
+    return this.profile?.userName || 'Blogsee writer';
+  }
+
   get avatarUrl(): string {
-    return this.profile?.profilePictureUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(this.displayName)}&background=ede7ff&color=6545c5`;
-  }
-  get filteredBlogs(): PublicUserBlogDto[] {
-    const term = this.searchBlog.trim().toLocaleLowerCase();
-    return term ? this.blogs.filter((blog) => `${blog.title} ${blog.content ?? ''}`.toLocaleLowerCase().includes(term)) : this.blogs;
+    if (this.profile?.profilePictureUrl) return this.profile.profilePictureUrl;
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(this.displayName)}&background=ede7ff&color=6545c5`;
   }
 
-  async loadProfile(): Promise<void> {
-    if (!this.userId) {
-      this.loading = false;
-      this.error = 'Sign in to view your profile, or open a profile from a user card.';
-      return;
-    }
-    this.loading = true;
-    this.error = '';
-    try {
-      const [profile, stats, blogs] = await Promise.all([
-        this.profiles.getPublicProfile(this.userId),
-        this.profiles.getStats(this.userId).catch(() => null),
-        this.profiles.getUserBlogs(this.userId).catch(() => [])
-      ]);
-      this.profile = profile;
-      this.stats = stats;
-      this.blogs = blogs;
-      if (!profile) this.error = 'This profile could not be found.';
-    } catch (error: any) {
-      this.error = this.profiles.getRequestErrorMessage(error, 'We could not load this profile. Please try again.');
-    } finally {
-      this.loading = false;
-      this.cdr.detectChanges();
-    }
+  get filteredBlogs(): PublicUserBlogDto[] {
+    const query = this.searchBlog.trim().toLocaleLowerCase();
+    if (!query) return this.blogs;
+    return this.blogs.filter((blog) =>
+      `${blog.title} ${blog.content ?? ''}`.toLocaleLowerCase().includes(query)
+    );
   }
 
   async toggleFollow(): Promise<void> {
-    if (!this.profile || this.followingBusy || this.isOwnProfile) return;
+    const profile = this.profile;
+    if (!profile || this.followingBusy) return;
+    if (!this.authService.requireAuthentication(`follow ${profile.userName}`)) return;
+
     this.followingBusy = true;
+    this.error = '';
     try {
-      if (this.profile.isFollowing) await this.profiles.unfollow(this.userId);
-      else await this.profiles.follow(this.userId);
-      this.profile = {
-        ...this.profile,
-        isFollowing: !this.profile.isFollowing,
-        followersCount: Math.max(0, this.profile.followersCount + (this.profile.isFollowing ? -1 : 1))
-      };
-      if (this.stats) this.stats = { ...this.stats, followersCount: this.profile.followersCount };
-    } catch (error: any) {
-      this.error = this.profiles.getRequestErrorMessage(error, 'Your follow update could not be saved.');
+      const result = profile.isFollowing
+        ? await this.profiles.unfollow(profile.userId)
+        : await this.profiles.follow(profile.userId);
+      profile.isFollowing = result?.isFollowing ?? !profile.isFollowing;
+      if (this.stats) {
+        this.stats.followersCount = Math.max(
+          0,
+          this.stats.followersCount + (profile.isFollowing ? 1 : -1)
+        );
+      }
+    } catch (error) {
+      this.error = this.profiles.getRequestErrorMessage(error, 'Could not update this follow. Please try again.');
     } finally {
       this.followingBusy = false;
       this.cdr.detectChanges();
     }
   }
 
-  private readAuthUser(): any {
+  private async loadProfile(idParam: string | null): Promise<void> {
+    this.loading = true;
+    this.error = '';
+    this.profile = null;
+    this.blogs = [];
+    this.stats = null;
+    this.isOwnProfile = false;
+
     try {
-      const raw = JSON.parse(localStorage.getItem('user') || 'null');
-      return raw?.data?.user ?? raw?.data?.User ?? raw?.data ?? raw?.user ?? raw?.User ?? raw;
-    } catch { return null; }
+      let requestedId: number;
+      if (idParam) {
+        requestedId = Number(idParam);
+        if (!Number.isSafeInteger(requestedId) || requestedId <= 0) {
+          throw new Error('This profile address is not valid.');
+        }
+      } else {
+        const ownProfile = await this.profiles.getProfile();
+        requestedId = Number(ownProfile.userId);
+      }
+
+      this.userId = requestedId;
+      this.profile = await this.profiles.getPublicProfile(requestedId);
+      const currentUserId = this.getCurrentUserId();
+      this.isOwnProfile = !idParam || (currentUserId !== null && currentUserId === requestedId);
+
+      const [blogsResult, statsResult] = await Promise.allSettled([
+        this.profiles.getUserBlogs(requestedId),
+        this.profiles.getStats(requestedId)
+      ]);
+
+      if (blogsResult.status === 'fulfilled') this.blogs = blogsResult.value;
+      if (statsResult.status === 'fulfilled') this.stats = statsResult.value;
+      if (blogsResult.status === 'rejected' && statsResult.status === 'rejected') {
+        this.error = this.profiles.getRequestErrorMessage(
+          blogsResult.reason,
+          'The profile loaded, but its articles could not be loaded.'
+        );
+      }
+    } catch (error) {
+      this.error = error instanceof Error
+        ? error.message
+        : this.profiles.getRequestErrorMessage(error, 'Could not load this profile. Please try again.');
+    } finally {
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  private getCurrentUserId(): number | null {
+    try {
+      const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
+      const user = savedUser?.data?.user ?? savedUser?.data?.User ?? savedUser?.data ??
+        savedUser?.user ?? savedUser?.User ?? savedUser;
+      const id = Number(user?.userId ?? user?.id ?? user?.UserId ?? 0);
+      return Number.isSafeInteger(id) && id > 0 ? id : null;
+    } catch {
+      return null;
+    }
   }
 }

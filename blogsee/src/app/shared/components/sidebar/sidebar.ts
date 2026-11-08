@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { AuthService } from '../../../core/services/auth';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from "@angular/router";
+import { Router, RouterLink } from '@angular/router';
 
 
 @Component({
@@ -17,13 +17,13 @@ import { RouterLink } from "@angular/router";
 export class SidebarComponent {
 
   constructor(
-    private authService: AuthService
+    private authService: AuthService,
+    private router: Router
   ) {}
 
   createBlog(): void {
-
-    this.authService.openAuthRequired();
-    
-
+    if (this.authService.requireAuthentication('create a blog', '/create-blog')) {
+      void this.router.navigateByUrl('/create-blog');
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { IonContent } from '@ionic/angular';
+import { IonContent } from '@ionic/angular/ion-content';
 import { CommonModule } from '@angular/common';
 import {
 Component,
@@ -8,10 +8,12 @@ OnInit,
 ViewChild
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { BlogService } from '../../services/blog';
+import { AuthService } from '../../core/services/auth';
 
 import { CommentDto } from '../../ServiceModels/v1/BlogInteraction/CommentDto';
 import { CreateCommentDto } from '../../ServiceModels/v1/BlogInteraction/CreateCommentDto';
@@ -80,6 +82,7 @@ constructor(
     private router: Router,
     private route: ActivatedRoute,
     private blogService: BlogService,
+    private authService: AuthService,
     private changeDetector: ChangeDetectorRef
 ) {}
 
@@ -166,15 +169,17 @@ async loadBlogDetails(): Promise<void> {
 
   try {
 
-    // PublicFeed/{id} returns the complete article for any author. /Blogs/{id}
-    // is owner-scoped and fails for other people's posts, so use it only as a
-    // fallback for older deployments or the current user's own post.
+    /*
+     * Get the complete blog details directly
+     * from /Blogs/{blogId}.
+     */
 
     let response: any;
     try {
+      // Read from the public endpoint first so another author's post is not
+      // accidentally replaced by an authenticated user's private blog view.
       response = await this.blogService.getPublicBlogDetails(this.blogId);
     } catch (publicDetailsError) {
-      console.warn('Public blog details endpoint failed; trying the owner endpoint:', publicDetailsError);
       response = await this.blogService.getBlogDetails(this.blogId);
     }
 
@@ -211,12 +216,7 @@ async loadBlogDetails(): Promise<void> {
       data.categoryName ?? data.CategoryName ??
       category?.name ?? category?.Name ?? category?.categoryName ?? category?.CategoryName ??
       (typeof category === 'string' && !/^\d+$/.test(category) ? category : null);
-    // A category lookup is only needed to improve the label. If that
-    // secondary request fails, keep the already-loaded public blog body.
-    const categoryRows = await this.blogService.getCategories().catch((error: unknown) => {
-      console.warn('Unable to resolve blog category name:', error);
-      return [];
-    });
+    const categoryRows = await this.blogService.getCategories();
     const categoryNameFromList = categoryRows.find((row: any) =>
       Number(row?.categoryId ?? row?.CategoryId ?? row?.categoryID ?? row?.CategoryID ?? row?.id ?? row?.Id) === categoryId
     );
@@ -603,43 +603,41 @@ async loadBlogDetails(): Promise<void> {
 // COMMENTS
 // =========================================================
 
-loadComments(): void {
-
-    /*
-     * Keep this method because your comments API
-     * can be connected here.
-     */
-    console.log(
-        'LOAD COMMENTS FOR BLOG:',
-        this.blogId
-    );
-
+async loadComments(): Promise<void> {
+    try {
+        this.comments = await this.blogService.getBlogComments(this.blogId);
+        this.commentError = '';
+    } catch (error) {
+        console.error('LOAD COMMENTS ERROR:', error);
+        this.commentError = 'Comments could not be loaded. Please try again.';
+    } finally {
+        this.changeDetector.detectChanges();
+    }
 }
 
 
-loadLikeUsers(): void {
-
-    /*
-     * Keep this method for your like-users API.
-     */
-    console.log(
-        'LOAD LIKE USERS FOR BLOG:',
-        this.blogId
-    );
-
+async loadLikeUsers(): Promise<void> {
+    try {
+        this.likeUsers = await this.blogService.getBlogLikeUsers(this.blogId);
+        const rawUser = this.authService.getUser();
+        const user = rawUser?.user ?? rawUser?.data?.user ?? rawUser?.data ?? rawUser;
+        const currentUserId = Number(user?.userId ?? user?.UserId ?? user?.id ?? user?.Id ?? 0);
+        const currentUsername = String(user?.userName ?? user?.UserName ?? user?.username ?? user?.Username ?? this.authService.getUsername()).toLocaleLowerCase();
+        this.isLiked = this.likeUsers.some((likedUser) =>
+            (currentUserId > 0 && Number(likedUser.userId) === currentUserId) ||
+            (!!currentUsername && String(likedUser.userName ?? '').toLocaleLowerCase() === currentUsername)
+        );
+        if (this.blog) this.blog.likeCount = this.likeUsers.length;
+    } catch (error) {
+        console.error('LOAD BLOG LIKES ERROR:', error);
+    } finally {
+        this.changeDetector.detectChanges();
+    }
 }
 
 
 loadInteractionStatus(): void {
-
-    /*
-     * Keep this method for your interaction-status API.
-     */
-    console.log(
-        'LOAD INTERACTION STATUS FOR BLOG:',
-        this.blogId
-    );
-
+    // The likes list is the source of truth for this user's like state.
 }
 
 
@@ -647,38 +645,23 @@ loadInteractionStatus(): void {
 // LIKE BLOG
 // =========================================================
 
-likeBlog(): void {
+async likeBlog(): Promise<void> {
+    if (!this.authService.requireAuthentication('like this blog')) return;
 
-    this.isLiked = !this.isLiked;
+    const wasLiked = this.isLiked;
+    this.isLiked = !wasLiked;
+    if (this.blog) this.blog.likeCount = Math.max(0, Number(this.blog.likeCount || 0) + (this.isLiked ? 1 : -1));
+    this.interactionError = '';
 
-
-    if (this.blog) {
-
-        if (this.isLiked) {
-
-            this.blog.likeCount =
-                (this.blog.likeCount || 0) + 1;
-
-        } else {
-
-            this.blog.likeCount =
-                Math.max(
-                    0,
-                    (this.blog.likeCount || 0) - 1
-                );
-
-        }
-
+    try {
+        if (this.isLiked) await this.blogService.likeBlog(this.blogId);
+        else await this.blogService.unlikeBlog(this.blogId);
+    } catch (error) {
+        this.isLiked = wasLiked;
+        if (this.blog) this.blog.likeCount = Math.max(0, Number(this.blog.likeCount || 0) + (wasLiked ? 1 : -1));
+        this.interactionError = 'Your like could not be saved. Please try again.';
+        console.error('UPDATE BLOG LIKE ERROR:', error);
     }
-
-
-    console.log(
-        this.isLiked
-            ? 'BLOG LIKED:'
-            : 'BLOG UNLIKED:',
-        this.blogId
-    );
-
 }
 
 
@@ -687,6 +670,8 @@ likeBlog(): void {
 // =========================================================
 
 saveBlog(): void {
+
+    if (!this.authService.requireAuthentication('save this blog')) return;
 
     this.isSaved = !this.isSaved;
 
@@ -707,6 +692,8 @@ saveBlog(): void {
 
 repostBlog(): void {
 
+    if (!this.authService.requireAuthentication('repost this blog')) return;
+
     this.isReposted = !this.isReposted;
 
 
@@ -724,7 +711,9 @@ repostBlog(): void {
 // ADD COMMENT
 // =========================================================
 
-addComment(): void {
+async addComment(): Promise<void> {
+
+    if (!this.authService.requireAuthentication('comment on this blog')) return;
 
     const content =
         this.commentText.trim();
@@ -740,10 +729,16 @@ addComment(): void {
     };
 
 
-    console.log(
-        'CREATE COMMENT REQUEST:',
-        request
-    );
+    this.commentError = '';
+    try {
+        await this.blogService.createBlogComment(this.blogId, request);
+        this.commentText = '';
+        await this.loadComments();
+        if (this.blog) this.blog.commentCount = this.comments.length;
+    } catch (error) {
+        this.commentError = 'Your comment could not be saved. Please try again.';
+        console.error('CREATE COMMENT ERROR:', error);
+    }
 
 }
 
@@ -755,6 +750,8 @@ addComment(): void {
 startEditComment(
     comment: CommentDto
 ): void {
+
+    if (!this.authService.requireAuthentication('edit a comment')) return;
 
     this.editingCommentId =
         comment.commentId;
@@ -774,7 +771,9 @@ cancelEditComment(): void {
 }
 
 
-updateComment(): void {
+async updateComment(): Promise<void> {
+
+    if (!this.authService.requireAuthentication('update your comment')) return;
 
     if (
         this.editingCommentId === null ||
@@ -791,35 +790,55 @@ updateComment(): void {
     };
 
 
-    console.log(
-        'UPDATE COMMENT:',
-        this.editingCommentId,
-        request
-    );
+    try {
+        await this.blogService.updateBlogComment(this.editingCommentId, request);
+        this.editingCommentId = null;
+        this.editingCommentText = '';
+        this.commentError = '';
+        await this.loadComments();
+    } catch (error) {
+        this.commentError = 'Your comment could not be updated. Please try again.';
+        console.error('UPDATE COMMENT ERROR:', error);
+    }
 
 }
 
 
-deleteComment(
+async deleteComment(
     commentId: number
-): void {
+): Promise<void> {
 
-    console.log(
-        'DELETE COMMENT:',
-        commentId
-    );
+    if (!this.authService.requireAuthentication('delete a comment')) return;
+    try {
+        await this.blogService.deleteBlogComment(commentId);
+        await this.loadComments();
+        if (this.blog) this.blog.commentCount = this.comments.length;
+        this.commentError = '';
+    } catch (error) {
+        this.commentError = 'The comment could not be deleted. Please try again.';
+        console.error('DELETE COMMENT ERROR:', error);
+    }
 
 }
 
 
-likeComment(
+async likeComment(
     comment: CommentDto
-): void {
+): Promise<void> {
 
-    console.log(
-        'LIKE COMMENT:',
-        comment.commentId
-    );
+    if (!this.authService.requireAuthentication('like this comment')) return;
+    const wasLiked = comment.isLikedByCurrentUser;
+    comment.isLikedByCurrentUser = !wasLiked;
+    comment.likeCount = Math.max(0, Number(comment.likeCount || 0) + (comment.isLikedByCurrentUser ? 1 : -1));
+    try {
+        if (comment.isLikedByCurrentUser) await this.blogService.likeBlogComment(comment.commentId);
+        else await this.blogService.unlikeBlogComment(comment.commentId);
+    } catch (error) {
+        comment.isLikedByCurrentUser = wasLiked;
+        comment.likeCount = Math.max(0, Number(comment.likeCount || 0) + (wasLiked ? 1 : -1));
+        this.commentError = 'Your comment reaction could not be saved. Please try again.';
+        console.error('UPDATE COMMENT LIKE ERROR:', error);
+    }
 
 }
 
@@ -829,6 +848,8 @@ likeComment(
 // =========================================================
 
 followAuthor(): void {
+
+    if (!this.authService.requireAuthentication('follow this author')) return;
 
     if (!this.blog) {
         return;

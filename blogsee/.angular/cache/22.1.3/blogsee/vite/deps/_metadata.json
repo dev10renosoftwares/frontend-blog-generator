@@ -1,73 +1,85 @@
 {
-  "hash": "bed2b7c8",
-  "configHash": "81657885",
-  "lockfileHash": "305e4468",
-  "browserHash": "1bc148a4",
+  "hash": "7b90da42",
+  "configHash": "3303af91",
+  "lockfileHash": "202b0a10",
+  "browserHash": "84645d73",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "95b34262",
+      "fileHash": "48b58856",
       "needsInterop": false
     },
     "@angular/common/http": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
       "file": "@angular_common_http.js",
-      "fileHash": "06aae860",
+      "fileHash": "b18b7e9a",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "10937d26",
+      "fileHash": "e8a301a6",
       "needsInterop": false
     },
     "@angular/core/rxjs-interop": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/rxjs-interop.mjs",
       "file": "@angular_core_rxjs-interop.js",
-      "fileHash": "0aea2f15",
+      "fileHash": "4c605fc3",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "6813cf18",
+      "fileHash": "087464bc",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "867c9ef1",
+      "fileHash": "c4d70e7b",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "c71a0c15",
+      "fileHash": "05a26d58",
+      "needsInterop": false
+    },
+    "@capacitor/camera": {
+      "src": "../../../../../../node_modules/@capacitor/camera/dist/esm/index.js",
+      "file": "@capacitor_camera.js",
+      "fileHash": "48da63e2",
+      "needsInterop": false
+    },
+    "@capacitor/core": {
+      "src": "../../../../../../node_modules/@capacitor/core/dist/index.js",
+      "file": "@capacitor_core.js",
+      "fileHash": "e2b7dfde",
       "needsInterop": false
     },
     "@ionic/angular": {
       "src": "../../../../../../node_modules/@ionic/angular/dist/standalone/index.js",
       "file": "@ionic_angular.js",
-      "fileHash": "b0733b9c",
+      "fileHash": "95096ebb",
       "needsInterop": false
     },
     "@ionic/angular/ion-content": {
       "src": "../../../../../../node_modules/@ionic/angular/dist/standalone/directives/ion-content.js",
       "file": "@ionic_angular_ion-content.js",
-      "fileHash": "a3e25b99",
+      "fileHash": "3c150022",
       "needsInterop": false
     },
     "rxjs": {
       "src": "../../../../../../node_modules/rxjs/dist/esm5/index.js",
       "file": "rxjs.js",
-      "fileHash": "06eec1fd",
+      "fileHash": "6708123d",
       "needsInterop": false
     },
     "rxjs/operators": {
       "src": "../../../../../../node_modules/rxjs/dist/esm5/operators/index.js",
       "file": "rxjs_operators.js",
-      "fileHash": "eecddff8",
+      "fileHash": "9f38e8b8",
       "needsInterop": false
     }
   },

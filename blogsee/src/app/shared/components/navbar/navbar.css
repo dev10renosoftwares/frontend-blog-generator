@@ -3282,3 +3282,8 @@ ion-button.register-btn {
     --padding-end: 4px;
   }
 }
+.error{
+  color: #ff0000;
+  font-size: 12px;
+  margin-top: 4px;
+}

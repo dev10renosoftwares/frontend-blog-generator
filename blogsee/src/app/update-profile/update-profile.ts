@@ -1,5 +1,6 @@
 import { IonContent } from '@ionic/angular';
-
+import { Camera } from '@capacitor/camera';
+import { Capacitor } from '@capacitor/core';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 
@@ -31,6 +32,7 @@ import { environment } from '../../environments/environment.development';
     IonContent,
     CommonModule,
     FormsModule,
+
     ReactiveFormsModule
   ],
 
@@ -77,7 +79,7 @@ export class UpdateProfileComponent implements OnInit {
   isChangingPassword: boolean = false;
 
   passwordForm!: FormGroup;
-
+  isNativeApp = Capacitor.isNativePlatform();
 
   // ============================================================
   // ACCOUNT
@@ -96,7 +98,7 @@ export class UpdateProfileComponent implements OnInit {
     private fb: FormBuilder,
     private router: Router,
     private location: Location
-  ) {}
+  ) { }
 
 
   // ============================================================
@@ -177,15 +179,6 @@ export class UpdateProfileComponent implements OnInit {
 
   loadProfile(): void {
 
-    /*
-     * We do not manually show "session expired".
-     *
-     * The AuthInterceptor is responsible for attaching
-     * the access token and refreshing it when necessary.
-     *
-     * If the user is genuinely not logged in, we simply
-     * return them to the login page.
-     */
 
     if (!this.authService.isLoggedIn()) {
 
@@ -257,10 +250,13 @@ export class UpdateProfileComponent implements OnInit {
           // PROFILE PICTURE
           // ======================================================
 
-          this.profilePictureUrl =
-            this.buildProfilePictureUrl(
-              response.profilePictureUrl
-            );
+          const savedPictureUrl = this.extractProfilePictureUrl(response);
+
+          this.profilePictureUrl = null;
+
+          if (savedPictureUrl) {
+            this.setProfilePictureUrl(savedPictureUrl);
+          }
 
 
           // ======================================================
@@ -351,48 +347,48 @@ export class UpdateProfileComponent implements OnInit {
       })
       .catch((error: any) => {
 
-          this.isLoadingProfile = false;
+        this.isLoadingProfile = false;
 
-          console.error(
-            'GET PROFILE ERROR:',
-            error
-          );
+        console.error(
+          'GET PROFILE ERROR:',
+          error
+        );
 
-          console.error(
-            'HTTP STATUS:',
-            error?.status
-          );
+        console.error(
+          'HTTP STATUS:',
+          error?.status
+        );
 
-          console.error(
-            'ERROR BODY:',
-            error?.error
-          );
-
-
-          /*
-           * Only redirect when the final request is actually
-           * unauthorized.
-           *
-           * The interceptor gets the first chance to refresh
-           * the token before this error reaches the component.
-           */
-
-          if (error?.status === 401) {
-
-            this.authService.logout();
-
-            this.router.navigate(['/']);
-
-            return;
-          }
+        console.error(
+          'ERROR BODY:',
+          error?.error
+        );
 
 
-          alert(
-            error?.error?.message ||
-            'Unable to load your profile.'
-          );
+        /*
+         * Only redirect when the final request is actually
+         * unauthorized.
+         *
+         * The interceptor gets the first chance to refresh
+         * the token before this error reaches the component.
+         */
 
-        });
+        if (error?.status === 401) {
+
+          this.authService.logout();
+
+          this.router.navigate(['/']);
+
+          return;
+        }
+
+
+        alert(
+          error?.error?.message ||
+          'Unable to load your profile.'
+        );
+
+      });
 
   }
 
@@ -400,76 +396,87 @@ export class UpdateProfileComponent implements OnInit {
   // ============================================================
   // PROFILE PICTURE URL
   // ============================================================
-
   private buildProfilePictureUrl(
     pictureUrl: string | null | undefined
   ): string | null {
+    const value = pictureUrl?.trim();
 
-    if (!pictureUrl) {
-
+    if (!value) {
       return null;
     }
 
+    const apiBase = new URL(environment.apiUrl);
 
-    const url =
-      String(pictureUrl).trim();
+    // The backend might return a complete URL.
+    if (/^https?:\/\//i.test(value)) {
+      const imageUrl = new URL(value);
 
+      // "localhost" on an Android phone means the phone itself.
+      // Use the API host configured for BlogSee instead.
+      const loopbackHosts = ['localhost', '127.0.0.1', '0.0.0.0'];
+
+      if (
+        loopbackHosts.includes(imageUrl.hostname) &&
+        !loopbackHosts.includes(apiBase.hostname)
+      ) {
+        imageUrl.protocol = apiBase.protocol;
+        imageUrl.host = apiBase.host;
+      }
+
+      return imageUrl.toString();
+    }
+
+    // Relative image paths must load from the API server, not the app.
+    const path = value.startsWith('/') ? value : `/${value}`;
+    return new URL(path, apiBase.origin).toString();
+  }
+
+  private extractProfilePictureUrl(response: unknown): string | null {
+    const pending: unknown[] = [response];
+
+    while (pending.length > 0) {
+      const current = pending.shift();
+
+      if (!current || typeof current !== 'object') {
+        continue;
+      }
+
+      const item = current as Record<string, unknown>;
+      const url =
+        item['profilePictureUrl'] ??
+        item['ProfilePictureUrl'] ??
+        item['pictureUrl'] ??
+        item['PictureUrl'];
+
+      if (typeof url === 'string' && url.trim()) {
+        return url.trim();
+      }
+
+      // Handles API responses such as { data: { profilePictureUrl: "..." } }.
+      pending.push(
+        item['data'],
+        item['profile'],
+        item['user'],
+        item['result']
+      );
+    }
+
+    return null;
+  }
+
+  private setProfilePictureUrl(pictureUrl: string): boolean {
+    const url = this.buildProfilePictureUrl(pictureUrl);
 
     if (!url) {
-
-      return null;
+      return false;
     }
 
+    // Change the URL each time so the browser doesn't show a cached old photo.
+    const displayUrl = new URL(url);
+    displayUrl.searchParams.set('t', String(Date.now()));
 
-    // ==========================================================
-    // ALREADY COMPLETE URL
-    // ==========================================================
-
-    if (
-      url.startsWith('http://') ||
-      url.startsWith('https://')
-    ) {
-
-      return url;
-    }
-
-
-    // ==========================================================
-    // GET SERVER URL
-    // ==========================================================
-
-    const serverUrl =
-      environment.apiUrl.replace(
-        '/api/v1',
-        ''
-      );
-
-
-    // ==========================================================
-    // BACKEND RETURNS:
-    // /ProfilePictures/example.jpg
-    // ==========================================================
-
-    if (url.startsWith('/')) {
-
-      return (
-        serverUrl +
-        url
-      );
-    }
-
-
-    // ==========================================================
-    // BACKEND RETURNS:
-    // ProfilePictures/example.jpg
-    // ==========================================================
-
-    return (
-      serverUrl +
-      '/' +
-      url
-    );
-
+    this.profilePictureUrl = displayUrl.toString();
+    return true;
   }
 
 
@@ -720,68 +727,65 @@ export class UpdateProfileComponent implements OnInit {
   // PROFILE PICTURE - FILE SELECT
   // ============================================================
 
-  onProfilePictureSelected(
-    event: Event
-  ): void {
+  onProfilePictureSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
 
-    const input =
-      event.target as HTMLInputElement;
-
-
-    if (
-      !input.files ||
-      input.files.length === 0
-    ) {
-
-      return;
+    if (file) {
+      this.processProfilePicture(file, input);
     }
+  }
 
+  async chooseProfilePicture(source: 'camera' | 'gallery'): Promise<void> {
+    try {
+      let webPath: string | undefined;
 
-    const file =
-      input.files[0];
+      if (source === 'camera') {
+        const photo = await Camera.takePhoto({ quality: 85 });
+        webPath = photo.webPath;
+      } else {
+        const selection = await Camera.chooseFromGallery({ quality: 85 });
+        webPath = selection.results[0]?.webPath;
+      }
 
+      // The user may close the picker without selecting a picture.
+      if (!webPath) return;
 
-    // ==========================================================
-    // FILE TYPE
-    // ==========================================================
+      const response = await fetch(webPath);
+      const blob = await response.blob();
 
-    if (!file.type.startsWith('image/')) {
-
-      alert(
-        'Please select an image file.'
+      const file = new File(
+        [blob],
+        'profile-picture.jpg',
+        { type: blob.type || 'image/jpeg' }
       );
 
-      input.value = '';
+      this.processProfilePicture(file);
+    } catch (error) {
+      console.error('Could not open the camera or gallery:', error);
+      alert('Could not open the camera or gallery. Check the app permissions and try again.');
+    }
+  }
 
+  private processProfilePicture(
+    file: File,
+    input?: HTMLInputElement
+  ): void {
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file.');
+      if (input) input.value = '';
       return;
     }
 
-
-    // ==========================================================
-    // MAXIMUM 5 MB
-    // ==========================================================
-
-    const maxSize =
-      5 * 1024 * 1024;
-
+    const maxSize = 5 * 1024 * 1024;
 
     if (file.size > maxSize) {
-
-      alert(
-        'Profile picture must be smaller than 5 MB.'
-      );
-
-      input.value = '';
-
+      alert('Profile picture must be smaller than 5 MB.');
+      if (input) input.value = '';
       return;
     }
 
-
-    this.uploadProfilePicture(
-      file,
-      input
-    );
-
+    this.uploadProfilePicture(file, input);
   }
 
 
@@ -789,131 +793,88 @@ export class UpdateProfileComponent implements OnInit {
   // UPLOAD PROFILE PICTURE
   // ============================================================
 
-  private uploadProfilePicture(
-    file: File,
-    input: HTMLInputElement
-  ): void {
+ private uploadProfilePicture(
+  file: File,
+  input?: HTMLInputElement
+): void {
+  if (this.isUploadingPicture) {
+    return;
+  }
 
-    if (this.isUploadingPicture) {
+  this.isUploadingPicture = true;
 
-      return;
-    }
+  this.profileService.uploadProfilePicture(file).subscribe({
+    next: (response: unknown) => {
+      console.log('UPLOAD PICTURE RESPONSE:', response);
 
+      const returnedUrl = this.extractProfilePictureUrl(response);
 
-    this.isUploadingPicture =
-      true;
+      // Most upload APIs return the new picture URL here.
+      if (returnedUrl && this.setProfilePictureUrl(returnedUrl)) {
+        this.isUploadingPicture = false;
+        if (input) input.value = '';
+        alert('Profile picture updated successfully.');
+        return;
+      }
 
+      // Some APIs return only a success message from the upload.
+      // In that case, reload the profile to get its saved picture URL.
+      this.profileService.getProfile().then(
+        (profileResponse: unknown) => {
+          const profileUrl =
+            this.extractProfilePictureUrl(profileResponse);
 
-    this.profileService
-      .uploadProfilePicture(file)
-      .subscribe({
+          this.isUploadingPicture = false;
+          if (input) input.value = '';
 
-        // ========================================================
-        // SUCCESS
-        // ========================================================
-
-        next: (response) => {
-
-          console.log(
-            'UPLOAD PICTURE RESPONSE:',
-            response
-          );
-
-
-          this.isUploadingPicture =
-            false;
-
-          input.value = '';
-
-
-          /*
-           * UploadProfilePictureResponseDto contains:
-           *
-           * profilePictureUrl
-           *
-           * directly.
-           */
-
-          const imageUrl =
-            this.buildProfilePictureUrl(
-              response?.profilePictureUrl
+          if (!profileUrl || !this.setProfilePictureUrl(profileUrl)) {
+            console.error(
+              'Upload succeeded, but no profile picture URL was found:',
+              profileResponse
             );
-
-
-          if (!imageUrl) {
-
             alert(
-              'Picture was uploaded, but the server did not return its URL.'
+              'The picture uploaded, but the profile response did not include its URL.'
             );
-
             return;
           }
 
-
-          // ======================================================
-          // UPDATE IMAGE
-          // ======================================================
-
-          this.profilePictureUrl =
-            `${imageUrl}?t=${Date.now()}`;
-
-
-          alert(
-            'Profile picture updated successfully.'
-          );
-
+          alert('Profile picture updated successfully.');
         },
 
-
-        // ========================================================
-        // ERROR
-        // ========================================================
-
-        error: (error: any) => {
-
+        (error: unknown) => {
           console.error(
-            'UPLOAD PROFILE PICTURE ERROR:',
+            'Could not reload the profile after uploading the picture:',
             error
           );
-
-
-          this.isUploadingPicture =
-            false;
-
-          input.value = '';
-
-
-          if (error?.status === 401) {
-
-            this.authService.logout();
-
-            this.router.navigate(['/']);
-
-          }
-
-          else if (error?.status === 400) {
-
-            alert(
-              error?.error?.message ||
-              'Invalid profile picture.'
-            );
-
-          }
-
-          else {
-
-            alert(
-              error?.error?.message ||
-              'Unable to upload profile picture.'
-            );
-
-          }
-
+          this.isUploadingPicture = false;
+          if (input) input.value = '';
+          alert(
+            'The picture uploaded, but BlogSee could not reload the profile picture.'
+          );
         }
+      );
+    },
 
-      });
+    error: (error: any) => {
+      console.error('UPLOAD PROFILE PICTURE ERROR:', error);
 
-  }
+      this.isUploadingPicture = false;
+      if (input) input.value = '';
+
+      if (error?.status === 401) {
+        this.authService.logout();
+        this.router.navigate(['/']);
+      } else if (error?.status === 400) {
+        alert(error?.error?.message || 'Invalid profile picture.');
+      } else {
+        alert(
+          error?.error?.message ||
+          'Unable to upload profile picture.'
+        );
+      }
+    }
+  });
+}
 
 
   // ============================================================

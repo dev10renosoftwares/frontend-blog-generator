@@ -5,6 +5,11 @@ import {
 import {
   HttpClient
 } from '@angular/common/http';
+import { CommentDto } from '../ServiceModels/v1/BlogInteraction/CommentDto';
+import { CreateCommentDto } from '../ServiceModels/v1/BlogInteraction/CreateCommentDto';
+import { UpdateCommentDto } from '../ServiceModels/v1/BlogInteraction/UpdateCommentDto';
+import { BlogLikeUserDto } from '../ServiceModels/v1/BlogInteraction/BlogLikeUserDto';
+
 
 import {
   firstValueFrom
@@ -78,7 +83,8 @@ export class BlogService {
   private readonly publicFeedBaseUrl =
     `${environment.apiUrl}/PublicFeed`;
 
-
+// Inside BlogService:
+private readonly interactionBaseUrl = `${environment.apiUrl}/BlogInteraction`;
   // ============================================================
   // GENERATED BLOG
   // ============================================================
@@ -182,7 +188,64 @@ export class BlogService {
     return value;
   }
 
+async getBlogComments(blogId: number): Promise<CommentDto[]> {
+  const response = await firstValueFrom(
+    this.http.get<any>(`${this.interactionBaseUrl}/blogs/${blogId}/comments`)
+  );
+  return this.getResponseArray(response) as CommentDto[];
+}
 
+async getBlogLikeUsers(blogId: number): Promise<BlogLikeUserDto[]> {
+  const response = await firstValueFrom(
+    this.http.get<any>(`${this.interactionBaseUrl}/blogs/${blogId}/likes`)
+  );
+  return this.getResponseArray(response) as BlogLikeUserDto[];
+}
+
+likeBlog(blogId: number): Promise<any> {
+  return firstValueFrom(
+    this.http.post<any>(`${this.interactionBaseUrl}/blogs/${blogId}/like`, {})
+  );
+}
+
+unlikeBlog(blogId: number): Promise<any> {
+  return firstValueFrom(
+    this.http.delete<any>(`${this.interactionBaseUrl}/blogs/${blogId}/like`)
+  );
+}
+
+createBlogComment(blogId: number, request: CreateCommentDto): Promise<any> {
+  return firstValueFrom(
+    this.http.post<any>(
+      `${this.interactionBaseUrl}/blogs/${blogId}/comments`,
+      request
+    )
+  );
+}
+
+updateBlogComment(commentId: number, request: UpdateCommentDto): Promise<any> {
+  return firstValueFrom(
+    this.http.put<any>(`${this.interactionBaseUrl}/comments/${commentId}`, request)
+  );
+}
+
+deleteBlogComment(commentId: number): Promise<any> {
+  return firstValueFrom(
+    this.http.delete<any>(`${this.interactionBaseUrl}/comments/${commentId}`)
+  );
+}
+
+likeBlogComment(commentId: number): Promise<any> {
+  return firstValueFrom(
+    this.http.post<any>(`${this.interactionBaseUrl}/comments/${commentId}/like`, {})
+  );
+}
+
+unlikeBlogComment(commentId: number): Promise<any> {
+  return firstValueFrom(
+    this.http.delete<any>(`${this.interactionBaseUrl}/comments/${commentId}/like`)
+  );
+}
   // ============================================================
   // MAP GENERATED BLOG RESPONSE
   // ============================================================

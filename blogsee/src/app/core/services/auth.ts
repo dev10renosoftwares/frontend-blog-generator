@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, throwError } from 'rxjs';
 import { tap } from 'rxjs/operators';
@@ -25,7 +25,9 @@ export class AuthService {
 
   public username = localStorage.getItem('username') || '';
   public userEmail = localStorage.getItem('userEmail') || '';
-  public showAuthRequired = false;
+  public showAuthRequired = signal(false);
+  public authRequiredMessage = signal('Please sign in or create an account to continue.');
+  private pendingAuthUrl: string | null = null;
 
   constructor(private http: HttpClient) {
     this.restoreUser();
@@ -164,7 +166,7 @@ private saveAuthentication(
   // account's cached name/profile when this API response omits those fields.
   const previousToken = localStorage.getItem('accessToken');
   if (accessToken && previousToken && accessToken !== previousToken) {
-    ['username', 'userEmail', 'user', 'availableCredits'].forEach((key) =>
+    ['username', 'userEmail', 'user', 'availableCredits', 'profilePictureUrl'].forEach((key) =>
       localStorage.removeItem(key)
     );
     this.username = '';
@@ -469,19 +471,7 @@ private saveAuthentication(
 
     this.usernameSubject.next(username);
   }
-getRole(): string {
-  const saved = this.getUser();
-  const data = saved?.data ?? saved;
-  const user = data?.user ?? data?.User ?? data;
 
-  return String(
-    user?.role ??
-    user?.Role ??
-    data?.role ??
-    data?.Role ??
-    ''
-  ).trim();
-}
   updateStoredCredits(credits: number): void {
     const value = Number(credits);
 
@@ -499,7 +489,8 @@ getRole(): string {
       'username',
       'userEmail',
       'user',
-      'availableCredits'
+      'availableCredits',
+      'profilePictureUrl'
     ].forEach((key) => localStorage.removeItem(key));
 
     this.username = '';
@@ -509,11 +500,36 @@ getRole(): string {
     console.log('USER LOGGED OUT.');
   }
 
-  openAuthRequired(): void {
-    this.showAuthRequired = true;
+  openAuthRequired(
+    message = 'Please sign in or create an account to continue.',
+    returnUrl: string | null = null
+  ): void {
+    this.authRequiredMessage.set(message);
+    this.pendingAuthUrl = returnUrl;
+    this.showAuthRequired.set(true);
   }
 
   closeAuthRequired(): void {
-    this.showAuthRequired = false;
+    this.showAuthRequired.set(false);
+  }
+
+  requireAuthentication(action: string, returnUrl: string | null = null): boolean {
+    if (this.isLoggedIn()) {
+      return true;
+    }
+
+    this.openAuthRequired(`Please log in or register to ${action}.`, returnUrl);
+    return false;
+  }
+
+  consumePendingAuthUrl(): string | null {
+    const returnUrl = this.pendingAuthUrl;
+    this.pendingAuthUrl = null;
+    this.closeAuthRequired();
+    return returnUrl;
+  }
+
+  cancelPendingAuthUrl(): void {
+    this.pendingAuthUrl = null;
   }
 }

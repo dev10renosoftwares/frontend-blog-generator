@@ -93,27 +93,37 @@
           />
 
 
-          <button
-            type="button"
-            class="change-picture-button"
-            [disabled]="isUploadingPicture"
-            (click)="profilePictureInput.click()"
-          >
+          @if (isNativeApp) {
+  <button
+    type="button"
+    class="change-picture-button"
+    [disabled]="isUploadingPicture"
+    (click)="chooseProfilePicture('camera')"
+  >
+    <i class="fa-solid fa-camera"></i>
+    <span>Take photo</span>
+  </button>
 
-            <i class="fa-solid fa-camera"></i>
-
-            @if (isUploadingPicture) {
-
-              <span>Uploading...</span>
-
-            } @else {
-
-              <span>Change Picture</span>
-
-            }
-
-          </button>
-
+  <button
+    type="button"
+    class="change-picture-button"
+    [disabled]="isUploadingPicture"
+    (click)="chooseProfilePicture('gallery')"
+  >
+    <i class="fa-solid fa-image"></i>
+    <span>Choose from gallery</span>
+  </button>
+} @else {
+  <button
+    type="button"
+    class="change-picture-button"
+    [disabled]="isUploadingPicture"
+    (click)="profilePictureInput.click()"
+  >
+    <i class="fa-solid fa-camera"></i>
+    <span>{{ isUploadingPicture ? 'Uploading...' : 'Change Picture' }}</span>
+  </button>
+}
 
           @if (profilePictureUrl) {
 

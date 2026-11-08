@@ -14,22 +14,20 @@ import { Followers } from './followers/followers';
 import { Following } from './following/following';
 import { UserProfile } from './user-profile/user-profile';
 import { Likedblog } from './likedblog/likedblog';
-import { SavedBlogs } from './saved-blogs/saved-blogs';
-import { ProfileActivity } from './profile-activity/profile-activity';
-import { PeopleSearch } from './people-search/people-search';
 import{ Createprompt } from './createprompt/createprompt';
+import { Guidlines } from './guidlines/guidlines'; 
 import { UserBlogs } from './userblogs/userblogs';
-import { Guidlines } from './guidlines/guidlines';
-import { AdminPanelComponent } from './Admin/admin-panel/admin-panel';
-import { AdminLayoutComponent} from './Admin/admin-layout/admin-layout';
-import { AdminOverviewComponent} from './Admin/admin-overview/admin-overview';
+import { PeopleSearch } from './people-search/people-search';
+import { AdminLayoutComponent } from './Admin/admin-layout/admin-layout';
+import { AdminOverviewComponent } from './Admin/admin-overview/admin-overview';
 import { AdminResourcePageComponent } from './Admin/admin-resource-page/admin-resource-page';
-import { HomeComponent } from './home/home';
+import { authGuard } from './core/guard';
+import { ProfileActivity } from './profile-activity/profile-activity';
 
 export const routes: Routes = [
 
   {
-    path: '',   
+    path: '',
     component: Dashboard
   },
 
@@ -51,15 +49,12 @@ export const routes: Routes = [
     path: 'feedback',
     component: Feedback
   },
-   
-  {
-    path: 'guidelines',
-    component: Guidlines
-  },
 
   {
     path: 'raise-query',
-    component: RaiseQueryComponent
+    component: RaiseQueryComponent,
+    canActivate: [authGuard],
+    data: { authAction: 'raise a query' }
   },
 
   {
@@ -69,33 +64,45 @@ export const routes: Routes = [
 
   {
     path: 'create-blog',
-    component: CreateBlogComponent
+    component: CreateBlogComponent,
+    canActivate: [authGuard],
+    data: { authAction: 'create a blog' }
   },
 
   {
     path: 'createdblog',
-    component: CreatedblogComponent
+    component: CreatedblogComponent,
+    canActivate: [authGuard],
+    data: { authAction: 'manage your blog' }
   },
 
   {
     path: 'topup',
-    component: Topup
+    component: Topup,
+    canActivate: [authGuard],
+    data: { authAction: 'purchase credits' }
   },
   {
     path: 'followers',
     component: Followers
   },
   {
+    path: 'following',
+    component: Following
+  },
+ {path:'activity',
+  component:ProfileActivity},
+  {
     path: 'followers/:userId',
     component: Followers
   },
   {
-    path: 'following',
+    path: 'following/:userId',
     component: Following
   },
   {
-    path: 'following/:userId',
-    component: Following
+    path: 'people',
+    component: PeopleSearch
   },
   {
     path: 'userprofile',
@@ -109,25 +116,19 @@ export const routes: Routes = [
     path: 'likedblog',
     component: Likedblog
   },
-  {
-    path: 'saved-blogs',
-    component: SavedBlogs
-  },
-  {
-    path: 'activity',
-    component: ProfileActivity
-  },
-  {
-    path: 'people',
-    component: PeopleSearch
-  },
  {
     path: 'createdblog/:blogId',
-    component: CreatedblogComponent
+    component: CreatedblogComponent,
+    canActivate: [authGuard],
+    data: { authAction: 'manage your blog' }
   },
   {
     path: 'create-prompt',
     component: Createprompt
+  },
+  {
+path:'guidelines',
+component: Guidlines
   },
    {
     path: 'userblogs',

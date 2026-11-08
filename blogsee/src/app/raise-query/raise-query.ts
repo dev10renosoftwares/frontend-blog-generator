@@ -1,5 +1,5 @@
-import { IonContent } from '@ionic/angular';
-import { Component, OnInit } from '@angular/core';
+import { IonContent } from '@ionic/angular/ion-content';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -102,10 +102,16 @@ export class RaiseQueryComponent implements OnInit {
   ========================================= */
 
   queries: Query[] = [];
+  loadingQueries = false;
+  savingQuery = false;
+  queryLoadError = '';
+  queryMessage = '';
+  private hasEnteredPage = false;
 
 
   constructor(
-    private issueService: IssueService
+    private issueService: IssueService,
+    private changeDetector: ChangeDetectorRef
   ) {}
 
 
@@ -119,6 +125,14 @@ export class RaiseQueryComponent implements OnInit {
 
   }
 
+  // Ionic keeps routed pages alive. Refresh whenever the user returns to this page.
+  ionViewWillEnter(): void {
+    if (this.hasEnteredPage) {
+      this.loadIssues();
+    }
+    this.hasEnteredPage = true;
+  }
+
 
   /* =========================================
      GET ALL ISSUES
@@ -126,25 +140,19 @@ export class RaiseQueryComponent implements OnInit {
 
   loadIssues(): void {
 
+    this.loadingQueries = true;
+    this.queryLoadError = '';
+    this.changeDetector.markForCheck();
+
     this.issueService.getIssues().subscribe({
 
       next: (issues: IssueDto[]) => {
 
-        this.queries = [];
-
-        if (!issues) {
-
-          return;
-
-        }
-
-        for (const issue of issues) {
-
-          this.queries.push(
-            this.convertIssueToQuery(issue)
-          );
-
-        }
+        this.queries = Array.isArray(issues)
+          ? issues.map(issue => this.convertIssueToQuery(issue))
+          : [];
+        this.loadingQueries = false;
+        this.changeDetector.markForCheck();
 
       },
 
@@ -154,6 +162,9 @@ export class RaiseQueryComponent implements OnInit {
           'Error loading issues:',
           error
         );
+        this.loadingQueries = false;
+        this.queryLoadError = 'Unable to load your queries. Please try again.';
+        this.changeDetector.markForCheck();
 
       }
 
@@ -205,6 +216,8 @@ export class RaiseQueryComponent implements OnInit {
   ========================================= */
 
   openQueryModal(): void {
+
+    this.queryMessage = '';
 
     this.isEditing = false;
 
@@ -277,6 +290,9 @@ export class RaiseQueryComponent implements OnInit {
 
   submitQuery(): void {
 
+    if (this.savingQuery) return;
+    this.queryMessage = '';
+
     const title =
       this.newQuery.title.trim();
 
@@ -311,6 +327,9 @@ export class RaiseQueryComponent implements OnInit {
 
       };
 
+      this.savingQuery = true;
+      this.changeDetector.markForCheck();
+
 
       this.issueService.updateIssue(
 
@@ -343,6 +362,9 @@ export class RaiseQueryComponent implements OnInit {
 
 
           this.closeQueryModal();
+          this.savingQuery = false;
+          this.queryMessage = 'Query updated.';
+          this.changeDetector.markForCheck();
 
         },
 
@@ -352,6 +374,9 @@ export class RaiseQueryComponent implements OnInit {
             'Error updating issue:',
             error
           );
+          this.savingQuery = false;
+          this.queryMessage = 'Unable to update the query. Please try again.';
+          this.changeDetector.markForCheck();
 
         }
 
@@ -375,6 +400,9 @@ export class RaiseQueryComponent implements OnInit {
 
     };
 
+    this.savingQuery = true;
+    this.changeDetector.markForCheck();
+
 
     this.issueService.createIssue(
 
@@ -396,6 +424,9 @@ export class RaiseQueryComponent implements OnInit {
 
 
         this.closeQueryModal();
+        this.savingQuery = false;
+        this.queryMessage = 'Your query was submitted.';
+        this.changeDetector.markForCheck();
 
       },
 
@@ -405,6 +436,9 @@ export class RaiseQueryComponent implements OnInit {
           'Error creating issue:',
           error
         );
+        this.savingQuery = false;
+        this.queryMessage = 'Unable to submit the query. Please try again.';
+        this.changeDetector.markForCheck();
 
       }
 
@@ -465,6 +499,7 @@ export class RaiseQueryComponent implements OnInit {
         this.queryToDelete = null;
 
         this.showDeleteModal = false;
+        this.changeDetector.markForCheck();
 
       },
 
@@ -474,6 +509,7 @@ export class RaiseQueryComponent implements OnInit {
           'Error deleting issue:',
           error
         );
+        this.changeDetector.markForCheck();
 
       }
 

@@ -1,6 +1,7 @@
-import { IonContent } from '@ionic/angular';
+import { IonContent } from '@ionic/angular/ion-content';
 import {
   Component,
+  ChangeDetectorRef,
   OnInit
 } from '@angular/core';
 
@@ -152,8 +153,10 @@ export class CreateBlogComponent
 
   constructor(
     private blogService: BlogService,
-    private router: Router
+    private router: Router,
+    private changeDetector: ChangeDetectorRef
   ) {}
+
 
   // ============================================================
   // INIT
@@ -188,6 +191,7 @@ export class CreateBlogComponent
       } else {
         this.categories = [];
       }
+      this.changeDetector.markForCheck();
 
 
       console.log(
@@ -216,6 +220,7 @@ export class CreateBlogComponent
 
 
       this.showMessage = true;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -617,6 +622,7 @@ export class CreateBlogComponent
     // ----------------------------------------------------------
 
     this.isGenerating = true;
+    this.changeDetector.markForCheck();
 
 
     try {
@@ -639,6 +645,7 @@ export class CreateBlogComponent
 
 
       this.isGenerating = false;
+      this.changeDetector.markForCheck();
 
 
       // --------------------------------------------------------
@@ -755,6 +762,7 @@ export class CreateBlogComponent
 
 
       this.isGenerating = false;
+      this.changeDetector.markForCheck();
 
 
       this.errorMessage =

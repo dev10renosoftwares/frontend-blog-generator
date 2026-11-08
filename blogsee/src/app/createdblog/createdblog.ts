@@ -1,4 +1,4 @@
-import { IonContent } from '@ionic/angular';
+import { IonContent } from '@ionic/angular/ion-content';
 import {
   Component,
   ChangeDetectorRef,
@@ -108,6 +108,7 @@ export class CreatedblogComponent
   // ============================================================
   isDraft = true;
   isPublished = false;
+  isPublishing = false;
 
   // ============================================================
   // LOADING
@@ -909,6 +910,7 @@ export class CreatedblogComponent
 
     this.isGeneratingImage =
       true;
+    this.changeDetector.markForCheck();
 
 
     const request:
@@ -984,6 +986,7 @@ export class CreatedblogComponent
 
       this.isGeneratingImage =
         false;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -1020,6 +1023,7 @@ export class CreatedblogComponent
 
     this.isGeneratingTags =
       true;
+    this.changeDetector.markForCheck();
 
 
     try {
@@ -1066,6 +1070,7 @@ export class CreatedblogComponent
 
       this.isGeneratingTags =
         false;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -1118,6 +1123,7 @@ export class CreatedblogComponent
 
     this.isShortening =
       true;
+    this.changeDetector.markForCheck();
 
 
     try {
@@ -1155,6 +1161,7 @@ export class CreatedblogComponent
 
       this.isShortening =
         false;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -1207,6 +1214,7 @@ export class CreatedblogComponent
 
     this.isExpanding =
       true;
+    this.changeDetector.markForCheck();
 
 
     try {
@@ -1244,6 +1252,7 @@ export class CreatedblogComponent
 
       this.isExpanding =
         false;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -1296,6 +1305,7 @@ export class CreatedblogComponent
 
     this.isRegenerating =
       true;
+    this.changeDetector.markForCheck();
 
 
     try {
@@ -1333,6 +1343,7 @@ export class CreatedblogComponent
 
       this.isRegenerating =
         false;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -1588,6 +1599,7 @@ export class CreatedblogComponent
 
     this.isDeleting =
       true;
+    this.changeDetector.markForCheck();
 
 
     try {
@@ -1642,6 +1654,7 @@ export class CreatedblogComponent
 
       this.isDeleting =
         false;
+      this.changeDetector.markForCheck();
 
     }
 
@@ -1665,7 +1678,7 @@ export class CreatedblogComponent
     this.showMessage(
       'Blog saved as draft successfully.'
     );
-
+    this.router.navigate(['/']);
   }
 
 
@@ -1675,9 +1688,7 @@ export class CreatedblogComponent
 
   async publishBlog(): Promise<void> {
 
-    if (
-      this.isPublished
-    ) {
+    if (this.isPublished || this.isPublishing) {
 
       return;
 
@@ -1711,6 +1722,8 @@ export class CreatedblogComponent
 
     }
 
+    this.isPublishing = true;
+    this.changeDetector.markForCheck();
 
     try {
 
@@ -1770,7 +1783,13 @@ export class CreatedblogComponent
         'Unable to publish the blog.'
       );
 
+    } finally {
+
+      this.isPublishing = false;
+      this.changeDetector.markForCheck();
+
     }
+    this.router.navigate(['/']);
 
   }
 
@@ -1785,12 +1804,14 @@ export class CreatedblogComponent
 
     this.actionMessage =
       message;
+    this.changeDetector.markForCheck();
 
 
     setTimeout(() => {
 
       this.actionMessage =
         '';
+      this.changeDetector.markForCheck();
 
     }, 3000);
 

@@ -1,5 +1,5 @@
-import { IonContent } from '@ionic/angular';
-import { Component, OnInit } from '@angular/core';
+import { IonContent } from '@ionic/angular/ion-content';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -35,6 +35,7 @@ export class Feedback implements OnInit {
 
   // Previous feedback
   feedbackHistory: FeedbackDto[] = [];
+  loadingHistory = false;
 
   // Submit state
   submitting: boolean = false;
@@ -45,7 +46,8 @@ export class Feedback implements OnInit {
 
   constructor(
     private router: Router,
-    private feedbackService: FeedbackService
+    private feedbackService: FeedbackService,
+    private changeDetector: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -62,16 +64,26 @@ export class Feedback implements OnInit {
 
   loadFeedbackHistory(): void {
 
+    this.loadingHistory = true;
+    this.changeDetector.markForCheck();
+
     this.feedbackService.getFeedback().subscribe({
       next: (response: FeedbackDto[]) => {
-
-        this.feedbackHistory = response;
+        const latest = Array.isArray(response) ? response : [];
+        const pendingVisibleItems = this.feedbackHistory.filter(
+          item => !latest.some(serverItem => serverItem.feedbackId === item.feedbackId)
+        );
+        this.feedbackHistory = [...pendingVisibleItems, ...latest];
+        this.loadingHistory = false;
+        this.changeDetector.markForCheck();
 
       },
 
       error: (error) => {
 
         console.error('Error loading feedback:', error);
+        this.loadingHistory = false;
+        this.changeDetector.markForCheck();
 
       }
     });
@@ -109,6 +121,7 @@ export class Feedback implements OnInit {
     };
 
     this.submitting = true;
+    this.changeDetector.markForCheck();
 
     this.feedbackService.createFeedback(feedback).subscribe({
 
@@ -125,7 +138,15 @@ export class Feedback implements OnInit {
 
         this.submitting = false;
 
-        // Reload previous feedback
+        if (response?.feedbackId) {
+          this.feedbackHistory = [
+            response,
+            ...this.feedbackHistory.filter(item => item.feedbackId !== response.feedbackId)
+          ];
+        }
+        this.changeDetector.markForCheck();
+
+        // Reconcile the immediate update with the server's full history.
         this.loadFeedbackHistory();
 
       },
@@ -137,6 +158,7 @@ export class Feedback implements OnInit {
         this.errorMessage = 'Unable to submit feedback. Please try again.';
 
         this.submitting = false;
+        this.changeDetector.markForCheck();
 
       }
 

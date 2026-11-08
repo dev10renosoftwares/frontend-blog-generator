@@ -5,8 +5,7 @@ import {
 } from '@angular/core';
 
 import {
-  CommonModule,
-  Location
+  CommonModule
 } from '@angular/common';
 
 import {
@@ -28,12 +27,10 @@ import {
 
 import {
   Router,
-  NavigationEnd,
   RouterLink
 } from '@angular/router';
 
 import {
-  filter,
   Subscription
 } from 'rxjs';
 
@@ -122,8 +119,11 @@ export class Navbar
   // =====================================================
 
   isLoggedIn = false;
+  isAdmin = false;
 
   username = '';
+
+  profilePictureUrl: string | null = null;
 
   showUserMenu = false;
   showMobileMenu = false;
@@ -160,10 +160,15 @@ export class Navbar
   private usernameSubscription?:
     Subscription;
 
-  private navigationSubscription?: Subscription;
-  private routeHistory: string[] = [];
-  private currentRoute = '/';
-  private ignoreNextNavigation = false;
+  private readonly authOpenHandler = (event: Event): void => {
+    const mode = (event as CustomEvent<'login' | 'register'>).detail;
+    if (mode === 'register') this.openRegister();
+    else this.openLogin();
+  };
+
+  private readonly profilePictureUpdatedHandler = (event: Event): void => {
+    this.profilePictureUrl = (event as CustomEvent<string | null>).detail ?? null;
+  };
 
 
   // =====================================================
@@ -176,36 +181,11 @@ export class Navbar
 
     private router: Router,
 
-    private location: Location,
-
     private authService: AuthService,
 
     private creditService: CreditService
 
   ) {}
-
-  get showBackButton(): boolean {
-    return this.currentRoute !== '/' && this.currentRoute !== '';
-  }
-
-  goBack(): void {
-    if (this.routeHistory.length > 1) {
-      this.routeHistory.pop();
-      const previousRoute = this.routeHistory[this.routeHistory.length - 1] || '/';
-      this.ignoreNextNavigation = true;
-      void this.router.navigateByUrl(previousRoute).then((navigated) => {
-        if (!navigated) this.ignoreNextNavigation = false;
-      });
-      return;
-    }
-
-    if (window.history.length > 1) {
-      this.location.back();
-      return;
-    }
-
-    void this.router.navigateByUrl('/');
-  }
 
 
   // =====================================================
@@ -214,22 +194,9 @@ export class Navbar
 
   ngOnInit(): void {
 
-    this.currentRoute = this.router.url || '/';
-    this.routeHistory = [this.currentRoute];
-    this.navigationSubscription = this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => {
-        const nextRoute = event.urlAfterRedirects;
-        if (this.ignoreNextNavigation) {
-          this.ignoreNextNavigation = false;
-          this.currentRoute = nextRoute;
-          return;
-        }
-        if (nextRoute !== this.currentRoute) {
-          this.routeHistory.push(nextRoute);
-          this.currentRoute = nextRoute;
-        }
-      });
+    window.addEventListener('blogsee:open-auth', this.authOpenHandler);
+    window.addEventListener('blogsee:profile-picture-updated', this.profilePictureUpdatedHandler);
+    this.profilePictureUrl = localStorage.getItem('profilePictureUrl');
 
 
     // ===================================================
@@ -285,7 +252,8 @@ export class Navbar
           '',
           [
             Validators.required,
-            Validators.minLength(6)
+            Validators.minLength(6),
+            Validators.pattern(/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).+$/)
           ]
         ],
 
@@ -314,6 +282,7 @@ export class Navbar
 
     this.isLoggedIn =
       this.authService.isLoggedIn();
+    this.refreshAdminStatus();
 
 
     // ===================================================
@@ -341,6 +310,7 @@ export class Navbar
 
             this.isLoggedIn =
               this.authService.isLoggedIn();
+            this.refreshAdminStatus();
 
 
             console.log(
@@ -416,6 +386,8 @@ export class Navbar
     this.showLogin = false;
 
     this.showRegister = false;
+
+    this.authService.cancelPendingAuthUrl();
 
     this.loginError = '';
 
@@ -513,8 +485,10 @@ export class Navbar
           this.username =
             this.authService.getUsername();
 
+          this.refreshAdminStatus();
 
           this.getAvailableCredits();
+          this.completePendingAuthNavigation();
 
         },
 
@@ -532,14 +506,24 @@ export class Navbar
       });
 
   }
-get isAdmin(): boolean {
-  return this.authService.getRole().toLowerCase() === 'admin';
-}
 
-openAdminPanel(): void {
-  this.showUserMenu = false;
-  this.router.navigate(['/admin']);
-}
+
+  // =====================================================
+  // PASSWORD ERROR MESSAGE
+  // =====================================================
+
+  getRegisterPasswordError(): string {
+    const password = this.registerForm?.get('password');
+
+    if (!password || (!password.touched && !password.dirty)) return '';
+    if (password.hasError('required')) return 'Password is required.';
+    if (password.hasError('minlength')) return 'Password must be at least 6 characters long.';
+    if (password.hasError('pattern')) {
+      return 'Password must include at least one uppercase letter, one number, and one special character.';
+    }
+
+    return '';
+  }
 
   // =====================================================
   // REGISTER
@@ -609,6 +593,8 @@ openAdminPanel(): void {
           this.username =
             this.authService.getUsername();
 
+          this.refreshAdminStatus();
+
 
           this.showRegister = false;
 
@@ -626,6 +612,7 @@ openAdminPanel(): void {
            */
 
           this.getAvailableCredits();
+          this.completePendingAuthNavigation();
 
 
           console.log(
@@ -725,6 +712,13 @@ getAvailableCredits(): void {
 
     });
 
+}
+
+private completePendingAuthNavigation(): void {
+  const returnUrl = this.authService.consumePendingAuthUrl();
+  if (returnUrl) {
+    void this.router.navigateByUrl(returnUrl);
+  }
 }
 
 
@@ -927,16 +921,37 @@ getAvailableCredits(): void {
 
   }
 
-  openPublicProfile(): void {
-    this.showUserMenu = false;
-    this.showMobileMenu = false;
-    this.router.navigate(['/userprofile']);
-  }
-
   openPeopleSearch(): void {
     this.showUserMenu = false;
     this.showMobileMenu = false;
-    this.router.navigate(['/people']);
+    void this.router.navigate(['/people']);
+  }
+
+  openPublicProfile(): void {
+    this.showUserMenu = false;
+    this.showMobileMenu = false;
+    void this.router.navigate(['/userprofile']);
+  }
+
+  openAdminPanel(): void {
+    this.showUserMenu = false;
+    this.showMobileMenu = false;
+    if (this.isAdmin) void this.router.navigate(['/admin/overview']);
+  }
+
+  private refreshAdminStatus(): void {
+    try {
+      const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
+      const user = savedUser?.data?.user ?? savedUser?.data?.User ?? savedUser?.data ??
+        savedUser?.user ?? savedUser?.User ?? savedUser;
+      const roles = user?.roles ?? user?.Roles;
+      const role = user?.role ?? user?.Role ?? user?.userRole ?? user?.UserRole;
+      this.isAdmin = Array.isArray(roles)
+        ? roles.some((value: unknown) => String(value).toLowerCase() === 'admin')
+        : String(role ?? '').toLowerCase() === 'admin';
+    } catch {
+      this.isAdmin = false;
+    }
   }
 
 
@@ -948,11 +963,14 @@ getAvailableCredits(): void {
 
     this.authService.logout();
 
+    this.profilePictureUrl = null;
+
     this.showMobileMenu = false;
 
 
     this.isLoggedIn =
       false;
+    this.isAdmin = false;
 
 
     this.username =
@@ -992,6 +1010,9 @@ getAvailableCredits(): void {
 
   ngOnDestroy(): void {
 
+    window.removeEventListener('blogsee:open-auth', this.authOpenHandler);
+    window.removeEventListener('blogsee:profile-picture-updated', this.profilePictureUpdatedHandler);
+
     if (
       this.usernameSubscription
     ) {
@@ -1000,8 +1021,8 @@ getAvailableCredits(): void {
 
     }
 
-    this.navigationSubscription?.unsubscribe();
-
   }
 
 }
+
+
