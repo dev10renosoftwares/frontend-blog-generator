@@ -1,0 +1,45 @@
+@if (authService.showAuthRequired()) {
+  <div class="auth-overlay" (click)="close()">
+    <div
+      class="auth-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-required-title"
+      (click)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="close-btn"
+        aria-label="Close sign-in prompt"
+        (click)="close()"
+      >
+        ×
+      </button>
+
+      <div class="auth-icon">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+
+      <div class="auth-content">
+        <h2 id="auth-required-title">Sign in to continue</h2>
+
+        <p>{{ authService.authRequiredMessage() }}</p>
+
+        <p class="auth-hint">
+          After sign-in, you’ll return to your selected page. For social actions,
+          tap the action again to complete it.
+        </p>
+      </div>
+
+      <div class="auth-actions">
+        <button type="button" class="login-btn" (click)="login()">
+          Login
+        </button>
+
+        <button type="button" class="register-btn" (click)="register()">
+          Register
+        </button>
+      </div>
+    </div>
+  </div>
+}

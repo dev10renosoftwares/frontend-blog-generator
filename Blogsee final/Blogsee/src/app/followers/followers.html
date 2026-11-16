@@ -1,0 +1,44 @@
+<ion-content class="page-ion-content">
+  <main class="people-page">
+    <div class="people-shell">
+      <header class="page-heading">
+        <div class="heading-icon"><i class="bi bi-people"></i></div>
+        <div><span class="eyebrow">YOUR COMMUNITY</span>
+          <h1>Followers</h1>
+          <p>Readers and writers keeping up with your work.</p>
+        </div><span class="count-pill">{{ followers.length }} people</span>
+      </header>
+      <div class="notice" *ngIf="error"><i class="bi bi-info-circle"></i>{{ error }}</div>
+      <label class="search-box"><i class="bi bi-search"></i><input [value]="searchText"
+          (input)="searchText = $any($event.target).value" placeholder="Find a follower" /><button *ngIf="searchText"
+          (click)="searchText = ''" aria-label="Clear search"><i class="bi bi-x"></i></button></label>
+      <div class="people-grid" *ngIf="!loading && filteredFollowers.length; else state">
+        <article class="person-card" *ngFor="let person of filteredFollowers; let i = index"
+          [style.animation-delay.ms]="i * 45">
+          <img [src]="avatar(person)" [alt]="person.userName" />
+          <div class="person-copy">
+            <h2>{{ person.userName }}</h2><span class="member-id">BLOGSEE MEMBER · {{ person.userId }}</span>
+          </div>
+          <div class="person-actions"><a [routerLink]="['/userprofile', person.userId]" class="view-button">View profile
+              <i class="bi bi-arrow-up-right"></i></a>
+            <button class="follow-button" [class.is-following]="followingIds.has(person.userId)"
+              [disabled]="busyIds.has(person.userId)" (click)="toggleFollow(person)">
+              <i class="bi" [class.bi-person-plus-fill]="!followingIds.has(person.userId)"
+                [class.bi-person-check-fill]="followingIds.has(person.userId)"></i>{{ followingIds.has(person.userId) ?
+              'Following' : 'Follow back' }}
+            </button>
+          </div>
+        </article>
+      </div>
+      <ng-template #state>
+        <div class="state-card" *ngIf="loading"><span class="spinner"></span>Loading your followers…</div>
+        <div class="state-card" *ngIf="!loading && !filteredFollowers.length"><span class="empty-icon"><i
+              class="bi bi-person-heart"></i></span>
+          <h2>{{ searchText ? 'No matches found' : 'Your circle is growing' }}</h2>
+          <p>{{ searchText ? 'Try another name or member ID.' : 'New followers will appear here.' }}</p><a
+            routerLink="/people">Discover writers</a>
+        </div>
+      </ng-template>
+    </div>
+  </main>
+</ion-content>

@@ -1,0 +1,70 @@
+<ion-content class="page-ion-content">
+  <main class="profile-page">
+    <div class="profile-shell">
+      <a class="back-link" routerLink="/people"><i class="bi bi-arrow-left"></i> Discover writers</a>
+
+      <section class="profile-hero" *ngIf="profile as person">
+        <div class="hero-glow"></div>
+        <div class="identity-row">
+          <img class="avatar" [src]="avatarUrl" [alt]="displayName" />
+          <div class="identity-copy">
+            <span class="eyebrow"><i class="bi bi-stars"></i> WRITER PROFILE</span>
+            <h1>{{ displayName }}</h1>
+            <p class="joined" *ngIf="person.createdAt">Member since {{ person.createdAt | date:'MMMM y' }}</p>
+          </div>
+          <button *ngIf="!isOwnProfile" class="follow-button" [class.is-following]="person.isFollowing"
+            [disabled]="followingBusy" (click)="toggleFollow()">
+            <i class="bi" [class.bi-person-plus-fill]="!person.isFollowing"
+              [class.bi-person-check-fill]="person.isFollowing"></i>
+            {{ followingBusy ? 'Saving…' : person.isFollowing ? 'Following' : 'Follow' }}
+          </button>
+          <a *ngIf="isOwnProfile" class="follow-button edit-button" routerLink="/update-profile"><i
+              class="bi bi-sliders"></i> Edit profile</a>
+        </div>
+        <div class="stats-row">
+          <a [routerLink]="isOwnProfile ? ['/followers'] : ['/followers', userId]"><strong>{{ stats?.followersCount ??
+              person.followersCount }}</strong><span>Followers</span></a>
+          <a [routerLink]="isOwnProfile ? ['/following'] : ['/following', userId]"><strong>{{ stats?.followingCount ??
+              person.followingCount }}</strong><span>Following</span></a>
+          <div><strong>{{ stats?.publishedBlogsCount ?? stats?.blogsCount ?? blogs.length
+              }}</strong><span>Published</span></div>
+          <div><strong>{{ stats?.viewsCount ?? 0 | number }}</strong><span>Reads</span></div>
+        </div>
+      </section>
+
+      <div class="notice" *ngIf="error"><i class="bi bi-info-circle"></i>{{ error }}</div>
+      <div class="loading-card" *ngIf="loading"><span class="spinner"></span> Bringing this profile into focus…</div>
+
+      <section class="profile-content" *ngIf="!loading && profile">
+        <div class="section-heading">
+          <div><span class="eyebrow">THE NOTEBOOK</span>
+            <h2>Published writing</h2>
+          </div>
+          <label class="search-field"><i class="bi bi-search"></i><input [value]="searchBlog"
+              (input)="searchBlog = $any($event.target).value" placeholder="Search this profile" /></label>
+        </div>
+        <div class="blog-grid" *ngIf="filteredBlogs.length; else noBlogs">
+          <article class="blog-card" *ngFor="let blog of filteredBlogs; let index = index"
+            [style.animation-delay.ms]="index * 65">
+            <img *ngIf="blog.coverImageUrl" class="cover-image" [src]="blog.coverImageUrl" [alt]="''" />
+            <div class="blog-card-body">
+              <span class="blog-label"><i class="bi bi-journal-text"></i> ARTICLE</span>
+              <h3>{{ blog.title }}</h3>
+              <p class="excerpt">{{ blog.content || 'Open this article to read the full story.' }}</p>
+              <div class="blog-footer"><span><i class="bi bi-calendar3"></i> {{ blog.publishedAt | date:'mediumDate'
+                  }}</span>
+                <a [routerLink]="['/blog-details', blog.blogId]">Read article <i class="bi bi-arrow-up-right"></i></a>
+              </div>
+            </div>
+          </article>
+        </div>
+        <ng-template #noBlogs>
+          <div class="empty-card"><span class="empty-icon"><i class="bi bi-journal-richtext"></i></span>
+            <h3>No articles here yet</h3>
+            <p>New writing will appear here when it is published.</p>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+  </main>
+</ion-content>

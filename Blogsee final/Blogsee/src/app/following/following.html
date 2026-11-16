@@ -1,0 +1,14 @@
+<ion-content class="page-ion-content"><main class="people-page"><div class="people-shell">
+  <header class="page-heading"><div class="heading-icon"><i class="bi bi-person-lines-fill"></i></div><div><span class="eyebrow">YOUR READING LIST</span><h1>Following</h1><p>Writers whose latest ideas you follow.</p></div><span class="count-pill">{{ following.length }} writers</span></header>
+  <div class="notice" *ngIf="error"><i class="bi bi-info-circle"></i>{{ error }}</div>
+  <label class="search-box"><i class="bi bi-search"></i><input [value]="searchText" (input)="searchText = $any($event.target).value" placeholder="Search writers" /><button *ngIf="searchText" (click)="searchText = ''" aria-label="Clear search"><i class="bi bi-x"></i></button></label>
+  <div class="people-grid" *ngIf="!loading && filteredFollowing.length; else state">
+    <article class="person-card" *ngFor="let person of filteredFollowing; let i = index" [style.animation-delay.ms]="i * 45">
+      <img [src]="avatar(person)" [alt]="person.userName" />
+      <div class="person-copy"><h2>{{ person.userName }}</h2><span class="member-id">BLOGSEE MEMBER · {{ person.userId }}</span></div>
+      <div class="person-actions"><a [routerLink]="['/userprofile', person.userId]" class="view-button">View profile <i class="bi bi-arrow-up-right"></i></a>
+        <button *ngIf="isOwnList" class="follow-button is-following" [disabled]="busyIds.has(person.userId)" (click)="unfollow(person)"><i class="bi bi-person-dash-fill"></i> Unfollow</button></div>
+    </article>
+  </div>
+  <ng-template #state><div class="state-card" *ngIf="loading"><span class="spinner"></span>Loading writers you follow…</div><div class="state-card" *ngIf="!loading && !filteredFollowing.length"><span class="empty-icon"><i class="bi bi-journal-bookmark"></i></span><h2>{{ searchText ? 'No matches found' : 'Find your next favorite writer' }}</h2><p>{{ searchText ? 'Try another name or member ID.' : 'Follow a writer to keep their newest articles close.' }}</p><a routerLink="/people">Discover writers</a></div></ng-template>
+</div></main></ion-content>

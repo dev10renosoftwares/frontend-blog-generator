@@ -1,0 +1,46 @@
+<ion-content class="admin-content" [fullscreen]="true">
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" routerLink="/admin/overview">
+        <span class="brand-mark">B</span>
+        <span>Blogsee<small>ADMIN</small></span>
+      </a>
+
+      <p class="nav-label">WORKSPACE</p>
+
+      <nav class="admin-nav" aria-label="Admin sections">
+        <a routerLink="/admin/overview" routerLinkActive="active">
+          ⌂ <span>Overview</span>
+        </a>
+        <a routerLink="/admin/users" routerLinkActive="active">
+          ♙ <span>Users</span>
+        </a>
+        <a routerLink="/admin/blogs" routerLinkActive="active">
+          ▤ <span>Blogs</span>
+        </a>
+        <a routerLink="/admin/approvals" routerLinkActive="active">
+          ✧ <span>Approvals</span>
+        </a>
+        <a routerLink="/admin/payments" routerLinkActive="active">
+          ＄ <span>Payments</span>
+        </a>
+        <a routerLink="/admin/feedback" routerLinkActive="active">
+          ♡ <span>Feedback</span>
+        </a>
+        <a routerLink="/admin/issues" routerLinkActive="active">
+          ⚑ <span>Issues</span>
+        </a>
+        <a routerLink="/admin/plans" routerLinkActive="active">
+          ◇ <span>Plans</span>
+        </a>
+      </nav>
+
+      <a class="back-site" routerLink="/">← Back to Blogsee</a>
+    </aside>
+
+    <main class="admin-main">
+      <a class="mobile-back" routerLink="/">← Back to Blogsee</a>
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</ion-content>

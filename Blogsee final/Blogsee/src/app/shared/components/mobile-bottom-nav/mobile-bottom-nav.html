@@ -1,0 +1,41 @@
+<ion-footer class="mobile-bottom-nav" mode="md">
+  <ion-toolbar>
+    <nav aria-label="Mobile navigation" class="mobile-bottom-nav__items">
+      <button
+        routerLink="/topup"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="bottom-nav-item"
+      >
+        <span class="bottom-nav-icon">^</span>
+        <span class="bottom-nav-text">Top-Up</span>
+      </button>
+
+      <button routerLink="/guidelines" routerLinkActive="is-active" class="bottom-nav-item">
+        <span class="bottom-nav-icon">
+          <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+        </span>
+        <span class="bottom-nav-text">Guidelines</span>
+      </button>
+
+      <button routerLink="/create-blog" routerLinkActive="is-active" class="create-blog-button">
+        <span class="create-blog-plus">+</span>
+        <span class="create-blog-text">Create</span>
+      </button>
+
+      <button routerLink="/raise-query" routerLinkActive="is-active" class="bottom-nav-item">
+        <span class="bottom-nav-icon">
+          <i class="fa-regular fa-question-circle" aria-hidden="true"></i>
+        </span>
+        <span class="bottom-nav-text">Issues</span>
+      </button>
+
+      <button routerLink="/feedback" routerLinkActive="is-active" class="bottom-nav-item">
+        <span class="bottom-nav-icon">
+          <i class="fa-regular fa-comment" aria-hidden="true"></i>
+        </span>
+        <span class="bottom-nav-text">Feedback</span>
+      </button>
+    </nav>
+  </ion-toolbar>
+</ion-footer>

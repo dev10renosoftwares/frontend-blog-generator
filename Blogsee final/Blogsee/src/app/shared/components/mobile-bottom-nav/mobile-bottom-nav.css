@@ -1,0 +1,234 @@
+:host {
+  display: block;
+}
+
+.mobile-bottom-nav {
+  display: none;
+  z-index: 1000;
+  --background: rgba(255, 255, 255, 0.97);
+  --border: 1px solid rgba(124, 58, 237, 0.12);
+}
+
+ion-toolbar {
+  --background: rgba(255, 255, 255, 0.97);
+  --min-height: 68px;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --border-width: 0;
+
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(16px);
+}
+
+.mobile-bottom-nav__items {
+  width: 100%;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+}
+
+.bottom-nav-item,
+.create-blog-button {
+  position: relative;
+  min-width: 0;
+  min-height: 48px;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  color: #64748b;
+  background: transparent;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    color 180ms ease,
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.bottom-nav-icon {
+  display: block;
+  font-size: 21px;
+  line-height: 1;
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+
+.bottom-nav-text {
+  font-size: clamp(9px, 2.7vw, 11px);
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Active item */
+.bottom-nav-item.is-active {
+  color: #7655d9;
+}
+
+.bottom-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  width: 32px;
+  height: 30px;
+  border-radius: 14px;
+  background: rgba(118, 85, 217, 0.1);
+  animation: active-highlight 220ms ease-out both;
+}
+
+.bottom-nav-item.is-active .bottom-nav-icon {
+  position: relative;
+  transform: translateY(-2px);
+}
+
+.bottom-nav-item.is-active .bottom-nav-text {
+  position: relative;
+}
+
+/* Create button */
+.create-blog-button {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  margin-top: -17px;
+  gap: 1px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, #8b5cf6, #7c3aed);
+  box-shadow:
+    0 7px 18px rgba(124, 58, 237, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  animation: create-button-enter 450ms 100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.create-blog-button:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 10px 22px rgba(124, 58, 237, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.create-blog-plus {
+  font-size: 24px;
+  line-height: 22px;
+  transition: transform 180ms ease;
+}
+
+.create-blog-button:hover .create-blog-plus {
+  transform: rotate(90deg);
+}
+
+.create-blog-text {
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+}
+
+.bottom-nav-item:active,
+.create-blog-button:active {
+  transform: scale(0.94);
+}
+
+.bottom-nav-item:focus-visible,
+.create-blog-button:focus-visible {
+  outline: 3px solid rgba(118, 85, 217, 0.3);
+  outline-offset: 2px;
+}
+
+/* Show the bar on mobile and account for the device safe area */
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid rgba(124, 58, 237, 0.1);
+    animation: nav-slide-up 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+/* Fit narrow phones without making the buttons hard to tap */
+@media (max-width: 360px) {
+  .mobile-bottom-nav__items {
+    gap: 1px;
+  }
+
+  .bottom-nav-icon {
+    font-size: 19px;
+  }
+
+  .bottom-nav-text {
+    font-size: 9px;
+  }
+
+  .create-blog-button {
+    flex-basis: 52px;
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+  }
+}
+
+@keyframes nav-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes active-highlight {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes create-button-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
