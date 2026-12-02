@@ -7,8 +7,14 @@ const config: CapacitorConfig = {
 
 android: {
   allowMixedContent: true
-}
-
+},
+plugins: {
+    SplashScreen: {
+      launchShowDuration: 0,
+      backgroundColor: "#ffffff", // Change this to match your animated screen's background
+      showSpinner: false
+    }
+  }
 };
 
 export default config;
