@@ -1,0 +1,54 @@
+.app-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 18, 30, 0.88);
+}
+
+.app-lock-card {
+  width: min(100%, 380px);
+  padding: 32px;
+  border-radius: 16px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+}
+
+.app-lock-card h1 {
+  margin-bottom: 12px;
+  color: #24233a;
+  font-size: 24px;
+}
+
+.app-lock-card p {
+  margin-bottom: 20px;
+  color: #687386;
+}
+
+.app-lock-card .app-lock-error {
+  color: #b42318;
+}
+
+.app-lock-card button {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: #684bc0;
+  color: #fff;
+  font-weight: 700;
+}
+
+.app-lock-card button:disabled {
+  opacity: 0.65;
+}
+
+.app-lock-card .app-lock-sign-out {
+  margin-top: 12px;
+  border: 1px solid #d8cfee;
+  background: #fff;
+  color: #563aa8;
+}

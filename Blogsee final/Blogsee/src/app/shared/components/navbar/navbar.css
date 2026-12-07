@@ -496,7 +496,7 @@
 
     cursor: pointer;
 
-    box-shadow: 0 5px 14px rgba(89, 111, 228, 0.25);
+
 
     transition: all 0.25s ease;
 }
@@ -540,19 +540,15 @@ ion-button.login-btn {
 }
 
 ion-button.register-btn {
-  background: linear-gradient(
-        135deg,
-        #8b68e5,
-        #8b5cf6
-    );
-  --background-hover: #6f5ce7;
+
+  
   --color: #ffffff;
   --padding-start: 14px;
   --padding-end: 14px;
   --border-radius: 10px;
   --box-shadow: 0 5px 14px rgba(89, 111, 228, 0.25);
-  --height: 40px;
-  min-height: 40px;
+  --height: 10px;
+  min-height: 10px;
   margin: 0;
   font-weight: 600;
 }
@@ -3286,4 +3282,66 @@ ion-button.register-btn {
   color: #ff0000;
   font-size: 12px;
   margin-top: 4px;
+}
+
+.biometric-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 14px 0;
+  color: #354052;
+  font-size: 14px;
+}
+
+.biometric-option input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: #684bc0;
+}
+
+.biometric-hint {
+  display: block;
+  margin-top: 6px;
+  color: #687386;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: #687386;
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e6e1f2;
+}
+
+.biometric-login-btn {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #d8cfee;
+  border-radius: 10px;
+  background: #fff;
+  color: #563aa8;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.biometric-login-btn:hover:not(:disabled) {
+  background: #f7f4ff;
+}
+
+.biometric-login-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }

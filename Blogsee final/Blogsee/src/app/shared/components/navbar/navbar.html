@@ -276,6 +276,31 @@
         </button>
       </form>
 
+      <div class="auth-divider"><span>or</span></div>
+      <button
+        type="button"
+        class="biometric-login-btn"
+        (click)="onBiometricLogin()"
+        [disabled]="
+          isLoggingIn || !biometricAvailable || !biometricSignInEnabled
+        "
+      >
+        @if (isLoggingIn) {
+          Verifying...
+        } @else {
+          Sign in with Face ID / fingerprint
+        }
+      </button>
+      @if (!biometricAvailable) {
+        <small class="biometric-hint">
+          Biometric sign-in is available in the native app on a device with biometrics enrolled.
+        </small>
+      } @else if (!biometricSignInEnabled) {
+        <small class="biometric-hint">
+          Enable biometric sign-in during registration on this device first.
+        </small>
+      }
+
       <div class="register-option">
         <span>Don't have an account?</span>
         <button
@@ -394,7 +419,22 @@
         @if (registerError) {
           <small class="error-message">{{ registerError }}</small>
         }
-
+        <label class="biometric-option">
+          <input
+            type="checkbox"
+            [(ngModel)]="enableBiometric"
+            [ngModelOptions]="{ standalone: true }"
+            [disabled]="!biometricAvailable"
+          />
+          <span>
+            Enable biometric sign-in on this device
+            @if (!biometricAvailable) {
+              <small class="biometric-hint">
+                Available in the native app with biometrics enrolled.
+              </small>
+            }
+          </span>
+        </label>
         <button
           type="submit"
           class="modal-register-btn"

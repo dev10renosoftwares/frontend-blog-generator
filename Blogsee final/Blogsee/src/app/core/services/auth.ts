@@ -1,9 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, throwError } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Observable, BehaviorSubject, from, throwError } from 'rxjs';
+import { map, switchMap, tap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment.development';
+import { BiometricService } from '../../services/biometric';
 
 import { AuthResponseDto } from '../../ServiceModels/v1/Authentication/AuthResponseDto';
 import { RegisterRequestDto } from '../../ServiceModels/v1/Authentication/RegisterRequestDto';
@@ -29,7 +30,10 @@ export class AuthService {
   public authRequiredMessage = signal('Please sign in or create an account to continue.');
   private pendingAuthUrl: string | null = null;
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private biometricService: BiometricService
+  ) {
     this.restoreUser();
   }
 
@@ -371,8 +375,13 @@ private saveAuthentication(
 
 }
 
-  refreshToken(): Observable<AuthResponseDto> {
-    const savedRefreshToken = localStorage.getItem('refreshToken');
+  refreshToken(
+    tokenOverride?: string,
+    fallbackEmail = '',
+    fallbackUsername = ''
+  ): Observable<AuthResponseDto> {
+    const savedRefreshToken =
+      tokenOverride || localStorage.getItem('refreshToken');
 
     if (!savedRefreshToken) {
       return throwError(() => new Error('Refresh token not found.'));
@@ -382,32 +391,39 @@ private saveAuthentication(
       refreshToken: savedRefreshToken
     };
 
-    return this.http.post<AuthResponseDto>(`${this.apiUrl}/refresh-token`, request).pipe(
-      tap((response) => {
-        const raw: any = response;
-        const newAccessToken = raw?.accessToken || raw?.data?.accessToken || '';
-        const newRefreshToken = raw?.refreshToken || raw?.data?.refreshToken || '';
+    return this.http
+      .post<AuthResponseDto>(`${this.apiUrl}/refresh-token`, request)
+      .pipe(
+        switchMap((response) => {
+          const raw: any = response;
+          const responseData = raw?.data ?? raw;
+          const newAccessToken =
+            responseData?.accessToken || responseData?.AccessToken || '';
+          const newRefreshToken =
+            responseData?.refreshToken || responseData?.RefreshToken || '';
 
-        if (newAccessToken) {
-          localStorage.setItem('accessToken', newAccessToken);
-        }
+          if (!newAccessToken) {
+            return throwError(
+              () => new Error('Refresh endpoint did not return an access token.')
+            );
+          }
 
-        if (newRefreshToken) {
-          localStorage.setItem('refreshToken', newRefreshToken);
-        }
-
-        if (raw?.expiresAt) {
-          localStorage.setItem('expiresAt', raw.expiresAt);
-        } else if (raw?.expiresIn !== undefined) {
-          localStorage.setItem(
-            'expiresAt',
-            new Date(Date.now() + Number(raw.expiresIn) * 1000).toISOString()
+          return from(
+            newRefreshToken
+              ? this.biometricService.updateRefreshToken(newRefreshToken)
+              : Promise.resolve()
+          ).pipe(
+            map(() => {
+              this.saveAuthentication(
+                response,
+                fallbackEmail,
+                fallbackUsername
+              );
+              return response;
+            })
           );
-        }
-
-        console.log('ACCESS TOKEN REFRESHED SUCCESSFULLY.');
-      })
-    );
+        })
+      );
   }
 
   getToken(): string | null {
