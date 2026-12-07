@@ -1,33 +1,21 @@
 <ion-app>
-  <app-auth-required></app-auth-required>
-  <app-navbar></app-navbar>
-  <ion-router-outlet class="app-route-outlet"></ion-router-outlet>
-  <app-mobile-bottom-nav></app-mobile-bottom-nav>
-  <app-home></app-home>
-  @if (isAppLocked) {
-    <div
-      class="app-lock-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="app-lock-title"
-    >
-      <div class="app-lock-card">
-        <h1 id="app-lock-title">Blogsee is locked</h1>
-        <p>Verify your identity to continue.</p>
-        @if (appLockError) {
-          <p class="app-lock-error">{{ appLockError }}</p>
-        }
-        <button type="button" (click)="unlockApp()" [disabled]="isUnlocking">
-          {{ isUnlocking ? 'Verifying...' : 'Unlock with biometrics' }}
-        </button>
-        <button
-          type="button"
-          class="app-lock-sign-out"
-          (click)="signOutFromAppLock()"
-        >
-          Sign out instead
-        </button>
-      </div>
+  <app-auth-required [attr.inert]="isAppLocked() ? '' : null"></app-auth-required>
+  <app-navbar [attr.inert]="isAppLocked() ? '' : null"></app-navbar>
+  <ion-router-outlet class="app-route-outlet" [attr.inert]="isAppLocked() ? '' : null"></ion-router-outlet>
+  <app-mobile-bottom-nav [attr.inert]="isAppLocked() ? '' : null"></app-mobile-bottom-nav>
+  <app-home [attr.inert]="isAppLocked() ? '' : null"></app-home>
+  @if (isAppLocked()) {
+  <div class="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title">
+    <div class="app-lock-card">
+      <h1 id="app-lock-title">Blogsee is locked</h1>
+      <p>Verify your identity to continue.</p>
+      @if (appLockError()) {
+      <p class="app-lock-error">{{ appLockError() }}</p>
+      }
+      <button type="button" (click)="unlockApp()" [disabled]="isUnlocking() || !isAppLockReady()">
+        {{ isUnlocking() ? 'Verifying...' : 'Unlock with biometrics' }}
+      </button>
     </div>
+  </div>
   }
 </ion-app>

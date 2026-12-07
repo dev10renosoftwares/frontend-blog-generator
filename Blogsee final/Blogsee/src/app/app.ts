@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { App as CapacitorApp } from '@capacitor/app';
 import type { PluginListenerHandle } from '@capacitor/core';
@@ -6,8 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { Navbar } from './shared/components/navbar/navbar';
 import { AuthRequiredComponent } from './auth-required/auth-required';
 import { MobileBottomNavComponent } from './shared/components/mobile-bottom-nav/mobile-bottom-nav';
-import{ HomeComponent } from './home/home';
-import { AuthService } from './core/services/auth';
+import { HomeComponent } from './home/home';
 import { BiometricService } from './services/biometric';
 
 @Component({
@@ -25,59 +24,69 @@ import { BiometricService } from './services/biometric';
   styleUrl: './app.css'
 })
 export class AppComponent implements OnInit, OnDestroy {
-  isAppLocked = false;
-  isUnlocking = false;
-  appLockError = '';
+  isAppLocked = signal(Capacitor.isNativePlatform());
+  isUnlocking = signal(false);
+  isAppLockReady = signal(false);
+  appLockError = signal('');
   private appStateListener?: PluginListenerHandle;
 
   constructor(
-    private authService: AuthService,
     private biometricService: BiometricService
-  ) {}
+  ) { }
 
   async ngOnInit(): Promise<void> {
     if (!Capacitor.isNativePlatform()) {
       return;
     }
 
-    this.appStateListener = await CapacitorApp.addListener(
-      'appStateChange',
-      ({ isActive }) => {
-        if (
-          !isActive &&
-          this.authService.isLoggedIn() &&
-          this.biometricService.isEnabled()
-        ) {
-          this.isAppLocked = true;
-          this.appLockError = '';
-        } else if (isActive && this.isAppLocked) {
-          void this.unlockApp();
+    this.isAppLocked.set(true);
+    void this.biometricService
+      .clearLegacySignInData()
+      .catch((error) =>
+        console.error('Unable to clear legacy biometric sign-in data:', error)
+      );
+
+    try {
+      this.appStateListener = await CapacitorApp.addListener(
+        'appStateChange',
+        ({ isActive }) => {
+          if (!isActive) {
+            this.isAppLocked.set(true);
+            this.appLockError.set('');
+          } else if (this.isAppLocked()) {
+            void this.unlockApp();
+          }
         }
-      }
-    );
+      );
+      this.isAppLockReady.set(true);
+      void this.unlockApp();
+    } catch (error) {
+      console.error('Unable to initialize the app lock:', error);
+      this.appLockError.set(
+        'Blogsee could not initialize app security. Restart the app to try again.'
+      );
+    }
   }
 
   async unlockApp(): Promise<void> {
-    if (this.isUnlocking) {
+    if (this.isUnlocking()) {
       return;
     }
 
-    this.isUnlocking = true;
-    this.appLockError = '';
+    this.isUnlocking.set(true);
+    this.appLockError.set('');
     try {
       await this.biometricService.authenticateForAppLock();
-      this.isAppLocked = false;
-    } catch {
-      this.appLockError =
-        'Authentication was not completed. Try again to unlock Blogsee.';
+      this.isAppLocked.set(false);
+    } catch (error) {
+      this.appLockError.set(
+        error instanceof Error
+          ? error.message
+          : 'Authentication was not completed. Try again to unlock Blogsee.'
+      );
     } finally {
-      this.isUnlocking = false;
+      this.isUnlocking.set(false);
     }
-  }
-
-  signOutFromAppLock(): void {
-    this.authService.logout();
-    this.isAppLocked = false;
   }
 
   ngOnDestroy(): void {

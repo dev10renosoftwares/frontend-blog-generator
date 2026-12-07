@@ -1,10 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, from, throwError } from 'rxjs';
-import { map, switchMap, tap } from 'rxjs/operators';
+import { Observable, BehaviorSubject, throwError } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment.development';
-import { BiometricService } from '../../services/biometric';
 
 import { AuthResponseDto } from '../../ServiceModels/v1/Authentication/AuthResponseDto';
 import { RegisterRequestDto } from '../../ServiceModels/v1/Authentication/RegisterRequestDto';
@@ -31,8 +30,7 @@ export class AuthService {
   private pendingAuthUrl: string | null = null;
 
   constructor(
-    private http: HttpClient,
-    private biometricService: BiometricService
+    private http: HttpClient
   ) {
     this.restoreUser();
   }
@@ -394,34 +392,21 @@ private saveAuthentication(
     return this.http
       .post<AuthResponseDto>(`${this.apiUrl}/refresh-token`, request)
       .pipe(
-        switchMap((response) => {
+        map((response) => {
           const raw: any = response;
           const responseData = raw?.data ?? raw;
           const newAccessToken =
             responseData?.accessToken || responseData?.AccessToken || '';
-          const newRefreshToken =
-            responseData?.refreshToken || responseData?.RefreshToken || '';
-
           if (!newAccessToken) {
-            return throwError(
-              () => new Error('Refresh endpoint did not return an access token.')
-            );
+            throw new Error('Refresh endpoint did not return an access token.');
           }
 
-          return from(
-            newRefreshToken
-              ? this.biometricService.updateRefreshToken(newRefreshToken)
-              : Promise.resolve()
-          ).pipe(
-            map(() => {
-              this.saveAuthentication(
-                response,
-                fallbackEmail,
-                fallbackUsername
-              );
-              return response;
-            })
+          this.saveAuthentication(
+            response,
+            fallbackEmail,
+            fallbackUsername
           );
+          return response;
         })
       );
   }

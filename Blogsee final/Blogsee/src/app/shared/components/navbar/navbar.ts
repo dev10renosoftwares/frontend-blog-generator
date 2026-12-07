@@ -17,7 +17,6 @@ import {
 } from '../../../ServiceModels/v1/Credit/GetCreditsResponseDto';
 
 import {
-  FormsModule,
   ReactiveFormsModule,
   FormBuilder,
   FormGroup,
@@ -43,12 +42,6 @@ import {
   CreditService
 } from '../../../services/credit';
 import { IonButton } from '@ionic/angular';
-import { HttpErrorResponse } from '@angular/common/http';
-import {
-  BiometryError,
-  BiometryErrorType,
-} from '@aparajita/capacitor-biometric-auth';
-import { BiometricService } from '../../../services/biometric';
 
 
 // =====================================================
@@ -86,7 +79,6 @@ function passwordsMatchValidator(
 
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     RouterLink,
     IonButton
@@ -121,13 +113,6 @@ export class Navbar
 
   isRegistering = false;
 
-  enableBiometric = false;
-
-  biometricAvailable = false;
-
-  get biometricSignInEnabled(): boolean {
-    return this.biometricService.isEnabled();
-  }
   // =====================================================
   // USER
   // =====================================================
@@ -197,9 +182,7 @@ export class Navbar
 
     private authService: AuthService,
 
-    private creditService: CreditService,
-
-    private biometricService: BiometricService
+    private creditService: CreditService
 
   ) { }
 
@@ -213,7 +196,6 @@ export class Navbar
     window.addEventListener('blogsee:open-auth', this.authOpenHandler);
     window.addEventListener('blogsee:profile-picture-updated', this.profilePictureUpdatedHandler);
     this.profilePictureUrl = localStorage.getItem('profilePictureUrl');
-    void this.refreshBiometricAvailability();
 
 
     // ===================================================
@@ -373,7 +355,6 @@ export class Navbar
     this.showMobileMenu = false;
 
     this.loginError = '';
-    void this.refreshBiometricAvailability();
 
   }
 
@@ -391,7 +372,6 @@ export class Navbar
     this.showMobileMenu = false;
 
     this.registerError = '';
-    void this.refreshBiometricAvailability();
 
   }
 
@@ -504,77 +484,6 @@ export class Navbar
 
   }
 
-  private async refreshBiometricAvailability(): Promise<void> {
-    try {
-      this.biometricAvailable = await this.biometricService.checkAvailability();
-    } catch (error) {
-      console.error('Unable to check biometric availability:', error);
-      this.biometricAvailable = false;
-    }
-  }
-
-  async onBiometricLogin(): Promise<void> {
-    if (this.isLoggingIn) {
-      return;
-    }
-
-    this.loginError = '';
-    this.isLoggingIn = true;
-
-    try {
-      const credentials =
-        await this.biometricService.authenticateAndReadCredentials();
-      await new Promise<void>((resolve, reject) => {
-        this.authService
-          .refreshToken(
-            credentials.refreshToken,
-            credentials.email,
-            credentials.username
-          )
-          .subscribe({
-          next: () => resolve(),
-          error: reject,
-        });
-      });
-
-      this.finishLogin();
-    } catch (error) {
-      if (
-        error instanceof HttpErrorResponse &&
-        (error.status === 401 || error.status === 403)
-      ) {
-        try {
-          await this.biometricService.disable();
-          this.loginError =
-            'Your saved session expired or was revoked. Sign in with your email and password.';
-        } catch (storageError) {
-          console.error(
-            'Unable to clear the expired biometric session:',
-            storageError
-          );
-          this.loginError =
-            'Your saved session expired. Sign in with your email and password.';
-        }
-      } else if (
-        error instanceof BiometryError &&
-        (error.code === BiometryErrorType.userCancel ||
-          error.code === BiometryErrorType.userFallback ||
-          error.code === BiometryErrorType.systemCancel ||
-          error.code === BiometryErrorType.appCancel)
-      ) {
-        this.loginError =
-          'Biometric sign-in was cancelled. Use your email and password instead.';
-      } else {
-        this.loginError =
-          error instanceof Error
-            ? error.message
-            : 'Biometric sign-in failed. Use your email and password instead.';
-      }
-    } finally {
-      this.isLoggingIn = false;
-    }
-  }
-
   private finishLogin(): void {
     this.isLoggedIn = true;
     this.showLogin = false;
@@ -651,7 +560,7 @@ export class Navbar
       .subscribe({
 
         next: () => {
-          void this.finishRegistration(password);
+          void this.finishRegistration();
         },
 
 
@@ -669,31 +578,7 @@ export class Navbar
 
   }
 
-  private async finishRegistration(password: string): Promise<void> {
-    if (this.enableBiometric) {
-      const refreshToken = this.authService.getRefreshToken();
-      try {
-        if (!refreshToken) {
-          throw new Error('Registration did not return a refresh token.');
-        }
-        await this.biometricService.enable(
-          refreshToken,
-          password,
-          this.authService.getEmail(),
-          this.authService.getUsername()
-        );
-      } catch (error) {
-        this.isRegistering = false;
-        this.registerError =
-          `Account created, but biometric sign-in could not be enabled. ${
-            error instanceof Error
-              ? error.message
-              : 'Try again from a native device.'
-          }`;
-        return;
-      }
-    }
-
+  private finishRegistration(): void {
     this.isRegistering = false;
     this.isLoggedIn = true;
     this.username = this.authService.getUsername();
@@ -702,7 +587,6 @@ export class Navbar
     this.showLogin = false;
     this.showUserMenu = false;
     this.registerForm.reset();
-    this.enableBiometric = false;
     this.getAvailableCredits();
     this.completePendingAuthNavigation();
   }

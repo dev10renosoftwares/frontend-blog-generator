@@ -45,10 +45,3 @@
 .app-lock-card button:disabled {
   opacity: 0.65;
 }
-
-.app-lock-card .app-lock-sign-out {
-  margin-top: 12px;
-  border: 1px solid #d8cfee;
-  background: #fff;
-  color: #563aa8;
-}
