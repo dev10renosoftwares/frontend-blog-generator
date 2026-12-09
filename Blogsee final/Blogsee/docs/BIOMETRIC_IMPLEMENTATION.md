@@ -1,0 +1,64 @@
+# Biometric App Lock
+
+Biometrics now protect the native Blogsee app itself. Email/password login and registration remain unchanged and do not offer biometric sign-in or setup.
+
+## Behavior
+
+- On a native Capacitor launch, the root app is rendered behind a locked overlay immediately.
+- Blogsee requests biometric verification before removing the overlay.
+- The app locks whenever it moves to the background and requests verification again on return.
+- The lock applies whether or not a user is logged in.
+- The unlock prompt does not allow device-credential fallback; a biometric must be enrolled on the device.
+- If verification is cancelled or fails, the app remains locked and the user can retry.
+- The lock is native-only. Browser builds do not show the app-lock overlay.
+
+## Implementation
+
+### Biometric service
+
+[biometric.ts](../src/app/services/biometric.ts) uses `@aparajita/capacitor-biometric-auth`:
+
+- `checkAvailability()` returns false outside the native app and checks native biometric enrollment on-device.
+- `authenticateForAppLock()` opens the native system prompt directly instead of blocking on a separate availability pre-check. The operating system therefore chooses among biometrics it exposes to apps and reports authentication failures. Device-credential fallback is disabled. On Android, the prompt explicitly accepts weak-or-better biometrics, including face authentication when Android makes it available to apps.
+- Android does not expose the device's face template to Blogsee; the operating system handles the match and returns an authentication result.
+- `clearLegacySignInData()` removes the old biometric-login vault and preference from prior versions once. It marks cleanup complete only after secure storage cleanup succeeds.
+
+The secure-storage plugin is retained only to remove any credentials saved by the old biometric sign-in implementation. It is no longer used to authenticate accounts or store current credentials.
+
+### App lifecycle and lock screen
+
+[app.ts](../src/app/app.ts) initializes native apps in the locked state, registers Capacitor's `appStateChange` listener, and prompts for verification on launch. When the app becomes inactive, it locks regardless of auth state. On return to active state, it prompts again.
+
+The root overlay is rendered in [app.html](../src/app/app.html) and styled in [app.css](../src/app/app.css). It has a retry button and no sign-out bypass. While locked, the underlying app components are marked inert so they cannot receive focus or interaction. If Capacitor cannot initialize the lifecycle listener, the UI stays locked and reports that app security could not initialize.
+
+
+## Device requirements and recovery
+
+The app requires a successful biometric authentication from the operating system. There is intentionally no password or device-credential bypass in the app-lock flow. On Android, face unlock may be available only for unlocking the phone; Blogsee cannot use or import that face data. If Android does not expose face authentication to apps, use another app-available biometric, such as a fingerprint.
+
+Native biometric hardware and Capacitor lifecycle behavior must be tested on a device or emulator with biometrics configured. Browser builds do not exercise this flow.
+
+## Tests and validation
+
+[biometric.spec.ts](../src/app/services/biometric.spec.ts) covers service creation and confirms that the browser platform reports biometrics unavailable.
+
+Run the production build with:
+
+```powershell
+npm run build
+```
+
+Run tests with:
+
+```powershell
+npm test -- --watch=false
+```
+
+The repository's test compilation currently fails on pre-existing spec imports for renamed or non-exported classes (for example `App`, `AdminApi`, and `Userblogs`). The biometric test is included in the test project but cannot run independently until those existing compile errors are resolved.
+
+When native plugin dependencies change, synchronize Android:
+
+```powershell
+npm install
+npx cap sync android
+```
