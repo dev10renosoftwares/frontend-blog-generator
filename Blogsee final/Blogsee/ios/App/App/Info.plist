@@ -8,6 +8,14 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>BlogSee</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>BlogSee uses Face ID to unlock the app.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BlogSee uses the camera when you choose to take a profile photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BlogSee accesses photos you choose to set your profile photo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>BlogSee can save photos to your library when you choose to do so.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

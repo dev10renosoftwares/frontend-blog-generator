@@ -40,6 +40,19 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Building for iPhone
+
+An iOS app must be built and signed with Xcode on macOS. From the project directory on a Mac, run:
+
+```bash
+npm install
+npm run build
+npx cap sync ios
+npx cap open ios
+```
+
+In Xcode, select the `App` target and a connected iPhone (or simulator), configure your Apple developer team under **Signing & Capabilities**, then choose **Run**. After web or native plugin changes, rebuild and sync before running again. The iOS icon is generated from `assets/icon-only.png`; native Face ID and profile-photo permissions are described in `ios/App/App/Info.plist`.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

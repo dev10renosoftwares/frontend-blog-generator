@@ -23,6 +23,8 @@ Biometrics now protect the native Blogsee app itself. Email/password login and r
 - Android does not expose the device's face template to Blogsee; the operating system handles the match and returns an authentication result.
 - `clearLegacySignInData()` removes the old biometric-login vault and preference from prior versions once. It marks cleanup complete only after secure storage cleanup succeeds.
 
+On iOS, Face ID is provided by this biometric plugin and requires `NSFaceIDUsageDescription` in [Info.plist](../ios/App/App/Info.plist). The separate `@capacitor/camera` plugin is only for taking or choosing profile photos; it does not perform face recognition. Its iOS camera and photo-library usage descriptions are also configured in that plist.
+
 The secure-storage plugin is retained only to remove any credentials saved by the old biometric sign-in implementation. It is no longer used to authenticate accounts or store current credentials.
 
 ### App lifecycle and lock screen
@@ -56,9 +58,12 @@ npm test -- --watch=false
 
 The repository's test compilation currently fails on pre-existing spec imports for renamed or non-exported classes (for example `App`, `AdminApi`, and `Userblogs`). The biometric test is included in the test project but cannot run independently until those existing compile errors are resolved.
 
-When native plugin dependencies change, synchronize Android:
+When native plugin dependencies or web assets change, rebuild and synchronize the native projects:
 
 ```powershell
-npm install
+npm run build
+npx cap sync ios
 npx cap sync android
 ```
+
+Building or signing the iOS app itself requires Xcode on macOS.
