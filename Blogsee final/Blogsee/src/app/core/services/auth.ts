@@ -22,6 +22,10 @@ export class AuthService {
   );
 
   username$ = this.usernameSubject.asObservable();
+  private readonly isAuthenticatedSubject = new BehaviorSubject<boolean>(
+    !!localStorage.getItem('accessToken')
+  );
+  readonly isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
   public username = localStorage.getItem('username') || '';
   public userEmail = localStorage.getItem('userEmail') || '';
@@ -353,6 +357,8 @@ private saveAuthentication(
     )
   );
 
+  this.isAuthenticatedSubject.next(this.isLoggedIn());
+
 
   // ============================================================
   // DEBUG
@@ -497,6 +503,7 @@ private saveAuthentication(
     this.username = '';
     this.userEmail = '';
     this.usernameSubject.next('');
+    this.isAuthenticatedSubject.next(false);
 
     console.log('USER LOGGED OUT.');
   }

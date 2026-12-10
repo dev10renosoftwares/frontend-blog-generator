@@ -28,6 +28,18 @@ describe('BiometricService', () => {
     await expect(service.checkAvailability()).resolves.toBe(false);
   });
 
+  it('persists and clears the native app lock preference', () => {
+    service.setAppLockEnabled(true);
+
+    expect(service.isAppLockEnabled()).toBe(true);
+    expect(localStorage.getItem('blogsee.app-lock.enabled')).toBe('true');
+
+    service.setAppLockEnabled(false);
+
+    expect(service.isAppLockEnabled()).toBe(false);
+    expect(localStorage.getItem('blogsee.app-lock.enabled')).toBeNull();
+  });
+
   it('does not block the system prompt on an availability precheck', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     const checkBiometry = vi.spyOn(BiometricAuth, 'checkBiometry');

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
+import { BehaviorSubject } from 'rxjs';
 import {
   AndroidBiometryStrength,
   BiometricAuth,
@@ -12,11 +13,29 @@ import {
 const VAULT_KEY = 'credentials';
 const BIOMETRIC_ENABLED_KEY = 'blogsee.biometric.enabled';
 const LEGACY_CLEANUP_KEY = 'blogsee.biometric.legacy-cleanup';
+const APP_LOCK_ENABLED_KEY = 'blogsee.app-lock.enabled';
 
 @Injectable({ providedIn: 'root' })
 export class BiometricService {
   private setupPromise?: Promise<void>;
-  
+  private readonly appLockEnabledSubject = new BehaviorSubject<boolean>(
+    localStorage.getItem(APP_LOCK_ENABLED_KEY) === 'true',
+  );
+  readonly appLockEnabled$ = this.appLockEnabledSubject.asObservable();
+
+  isAppLockEnabled(): boolean {
+    return this.appLockEnabledSubject.value;
+  }
+
+  setAppLockEnabled(enabled: boolean): void {
+    if (enabled) {
+      localStorage.setItem(APP_LOCK_ENABLED_KEY, 'true');
+    } else {
+      localStorage.removeItem(APP_LOCK_ENABLED_KEY);
+    }
+
+    this.appLockEnabledSubject.next(enabled);
+  }
 
   private async setupStorage(): Promise<void> {
     if (!Capacitor.isNativePlatform()) {

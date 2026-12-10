@@ -449,6 +449,27 @@
     transform: translateY(-1px);
 }
 
+ion-button.settings-btn {
+  --background: transparent;
+  --background-hover: #f1f4ff;
+  --color: #687386;
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: 9px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin: 0;
+}
+
+ion-button.settings-btn i {
+  font-size: 19px;
+}
+
+ion-button.settings-btn:hover {
+  --color: #7653d5;
+}
+
 
 /* =========================================================
    LOGIN BUTTON
@@ -2908,6 +2929,11 @@ ion-button.register-btn {
     --padding-end: 0;
   }
 
+  .navbar-right .settings-btn {
+    width: 30px;
+    min-width: 30px;
+  }
+
   .navbar-right .login-btn {
     --padding-start: 5px;
     --padding-end: 5px;
@@ -2960,6 +2986,11 @@ ion-button.register-btn {
   }
 
   .navbar-right .notification-btn {
+    width: 27px;
+    min-width: 27px;
+  }
+
+  .navbar-right .settings-btn {
     width: 27px;
     min-width: 27px;
   }

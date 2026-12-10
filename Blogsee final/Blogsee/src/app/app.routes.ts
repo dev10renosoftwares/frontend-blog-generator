@@ -23,6 +23,9 @@ import { AdminOverviewComponent } from './Admin/admin-overview/admin-overview';
 import { AdminResourcePageComponent } from './Admin/admin-resource-page/admin-resource-page';
 import { authGuard } from './core/guard';
 import { ProfileActivity } from './profile-activity/profile-activity';
+import { SettingsPage } from './settings/settings';
+import { AboutPage } from './about/about';
+import { ContactUsPage } from './contact-us/contact-us';
 
 export const routes: Routes = [
 
@@ -60,6 +63,18 @@ export const routes: Routes = [
   {
     path: 'notification',
     component: NotificationsComponent
+  },
+  {
+    path: 'settings',
+    component: SettingsPage
+  },
+  {
+    path: 'about',
+    component: AboutPage
+  },
+  {
+    path: 'contact-us',
+    component: ContactUsPage
   },
 
   {

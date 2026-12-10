@@ -1,13 +1,14 @@
 # Biometric App Lock
 
-Biometrics now protect the native Blogsee app itself. Email/password login and registration remain unchanged and do not offer biometric sign-in or setup.
+The native Blogsee app can optionally require biometrics when it starts or returns from the background. The app-lock preference is available only to signed-in users in the native app and is cleared on logout. Email/password login and registration remain unchanged and do not offer biometric sign-in or setup.
 
 ## Behavior
 
-- On a native Capacitor launch, the root app is rendered behind a locked overlay immediately.
+- App lock is disabled by default and can be enabled from Settings by a signed-in user after a successful biometric verification.
+- On a native Capacitor launch with app lock enabled, the root app is rendered behind a locked overlay immediately.
 - Blogsee requests biometric verification before removing the overlay.
-- The app locks whenever it moves to the background and requests verification again on return.
-- The lock applies whether or not a user is logged in.
+- The app locks whenever it moves to the background and requests verification again on return, while the preference remains enabled.
+- Signing out disables app lock.
 - The unlock prompt does not allow device-credential fallback; a biometric must be enrolled on the device.
 - If verification is cancelled or fails, the app remains locked and the user can retry.
 - The lock is native-only. Browser builds do not show the app-lock overlay.
@@ -29,7 +30,7 @@ The secure-storage plugin is retained only to remove any credentials saved by th
 
 ### App lifecycle and lock screen
 
-[app.ts](../src/app/app.ts) initializes native apps in the locked state, registers Capacitor's `appStateChange` listener, and prompts for verification on launch. When the app becomes inactive, it locks regardless of auth state. On return to active state, it prompts again.
+[app.ts](../src/app/app.ts) initializes native apps in the locked state only when the signed-in user has enabled app lock, registers Capacitor's `appStateChange` listener, and prompts for verification on launch. When the app becomes inactive, it locks while the preference is enabled. On return to active state, it prompts again. The Settings page verifies the user is signed in, checks that biometrics are available, and confirms a biometric before saving the preference.
 
 The root overlay is rendered in [app.html](../src/app/app.html) and styled in [app.css](../src/app/app.css). It has a retry button and no sign-out bypass. While locked, the underlying app components are marked inert so they cannot receive focus or interaction. If Capacitor cannot initialize the lifecycle listener, the UI stays locked and reports that app security could not initialize.
 
@@ -42,7 +43,7 @@ Native biometric hardware and Capacitor lifecycle behavior must be tested on a d
 
 ## Tests and validation
 
-[biometric.spec.ts](../src/app/services/biometric.spec.ts) covers service creation and confirms that the browser platform reports biometrics unavailable.
+[biometric.spec.ts](../src/app/services/biometric.spec.ts) covers service creation, browser availability, and enabling or clearing the persisted app-lock preference.
 
 Run the production build with:
 
