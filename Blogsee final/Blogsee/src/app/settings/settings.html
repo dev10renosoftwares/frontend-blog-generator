@@ -1,0 +1,87 @@
+<ion-content class="settings-content" [fullscreen]="true">
+  <main class="settings-page">
+    <div class="settings-container">
+      <header class="settings-heading">
+        <span class="settings-heading-icon" aria-hidden="true">
+          <i class="fa-solid fa-gear"></i>
+        </span>
+        <div>
+          <p class="settings-eyebrow">YOUR ACCOUNT</p>
+          <h1>Settings</h1>
+          <p class="settings-description">Manage your BlogSee preferences and app security.</p>
+        </div>
+      </header>
+
+      <section class="settings-card" aria-labelledby="general-settings-title">
+        <h2 id="general-settings-title">General</h2>
+        <a class="settings-link" routerLink="/about">
+          <span class="settings-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 11v5m0-8h.01"></path>
+            </svg>
+          </span>
+          <span class="settings-link-copy">
+            <strong>About</strong>
+            <small>About BlogSee</small>
+          </span>
+          <span class="settings-chevron" aria-hidden="true">›</span>
+        </a>
+        <a class="settings-link" routerLink="/contact-us">
+          <span class="settings-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5h16v12H8l-4 3V5z"></path>
+              <path d="M8 9h8m-8 4h5"></path>
+            </svg>
+          </span>
+          <span class="settings-link-copy">
+            <strong>Contact us</strong>
+            <small>Get in touch with BlogSee</small>
+          </span>
+          <span class="settings-chevron" aria-hidden="true">›</span>
+        </a>
+      </section>
+
+      <section class="settings-card" aria-labelledby="security-settings-title">
+        <h2 id="security-settings-title">Security</h2>
+        <div class="settings-lock-row">
+          <span class="settings-link-icon lock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"></path>
+            </svg>
+          </span>
+          <div class="settings-link-copy">
+            <strong>Biometric app lock</strong>
+            <small>
+              @if (!isLoggedIn) {
+                Sign in to enable app lock.
+              } @else if (!isNativeApp) {
+                Available in the native mobile app.
+              } @else {
+                Require Face ID, fingerprint, or another supported biometric when returning to BlogSee.
+              }
+            </small>
+          </div>
+          <label class="app-lock-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Enable biometric app lock"
+              [checked]="isAppLockEnabled"
+              [disabled]="isUpdatingAppLock"
+              (change)="onAppLockToggle($event)"
+            />
+            <span class="app-lock-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        @if (isUpdatingAppLock) {
+          <p class="settings-status">Verifying your biometric…</p>
+        }
+        @if (appLockError) {
+          <p class="settings-error" role="alert">{{ appLockError }}</p>
+        }
+      </section>
+    </div>
+  </main>
+</ion-content>
