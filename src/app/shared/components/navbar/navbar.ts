@@ -168,6 +168,7 @@ export class Navbar
   private readonly profilePictureUpdatedHandler = (event: Event): void => {
     this.profilePictureUrl = (event as CustomEvent<string | null>).detail ?? null;
   };
+clicked: any;
 
 
   // =====================================================
@@ -394,7 +395,9 @@ export class Navbar
 
   }
 
-
+closedropdown() {
+    this.showUserMenu = false;
+  }
   // =====================================================
   // SWITCH REGISTER
   // =====================================================

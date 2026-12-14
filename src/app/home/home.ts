@@ -66,6 +66,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.clearTimer();
     this.showSplash.set(false);
+    
   }
 
   private isHomeUrl(url: string): boolean {
