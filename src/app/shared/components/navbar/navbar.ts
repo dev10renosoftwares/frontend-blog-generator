@@ -1,7 +1,8 @@
 import {
   Component,
   OnInit,
-  OnDestroy
+  OnDestroy,
+  HostListener
 } from '@angular/core';
 
 import {
@@ -847,6 +848,19 @@ closedropdown() {
     this.showUserMenu =
       !this.showUserMenu;
 
+  }
+
+  @HostListener('document:click', ['$event'])
+  closeUserMenuOnOutsideClick(event: Event): void {
+    if (!this.showUserMenu) return;
+
+    const target = event.target;
+    if (target instanceof HTMLElement &&
+      (target.closest('.profile') || target.closest('.user-dropdown'))) {
+      return;
+    }
+
+    this.showUserMenu = false;
   }
 
   toggleMobileMenu(): void {

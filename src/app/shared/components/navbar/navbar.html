@@ -154,6 +154,7 @@
     </div>
 
     @if (showUserMenu) {
+    <div class="dropdown-backdrop" (click)="closedropdown()" aria-hidden="true"></div>
     <div class="user-dropdown">
       <button type="button" (click)="openProfile()">Profile</button>
       <button type="button" (click)="openPeopleSearch()">Discover People</button>
@@ -162,7 +163,6 @@
       <button type="button" class="admin-menu-item" (click)="openAdminPanel()">Admin Panel</button>
       }
       <button type="button" (click)="logout()">Logout</button>
-      <div class="overlay" (click)="closedropdown()"></div>
     
     </div>
     }
