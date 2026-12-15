@@ -852,15 +852,21 @@ closedropdown() {
 
   @HostListener('document:click', ['$event'])
   closeUserMenuOnOutsideClick(event: Event): void {
-    if (!this.showUserMenu) return;
-
     const target = event.target;
-    if (target instanceof HTMLElement &&
-      (target.closest('.profile') || target.closest('.user-dropdown'))) {
-      return;
-    }
+    if (target instanceof HTMLElement) {
+      if (this.showUserMenu &&
+        !target.closest('.profile') &&
+        !target.closest('.user-dropdown') &&
+        !target.closest('.dropdown-backdrop')) {
+        this.showUserMenu = false;
+      }
 
-    this.showUserMenu = false;
+      if (this.showMobileMenu &&
+        !target.closest('.navbar-right') &&
+        !target.closest('.mobile-menu-button')) {
+        this.showMobileMenu = false;
+      }
+    }
   }
 
   toggleMobileMenu(): void {

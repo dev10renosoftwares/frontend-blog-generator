@@ -104,8 +104,18 @@
   </div>
   }
 
+  <ion-button
+    class="mobile-menu-button"
+    type="button"
+    fill="clear"
+    aria-label="Open account menu"
+    [attr.aria-expanded]="showMobileMenu"
+    (click)="toggleMobileMenu()">
+    <i class="fa-solid" [class.fa-xmark]="showMobileMenu" [class.fa-bars]="!showMobileMenu" aria-hidden="true"></i>
+  </ion-button>
+
   <!-- NOTIFICATIONS AND ACCOUNT ACTIONS -->
-  <div class="navbar-right">
+  <div class="navbar-right" [class.mobile-open]="showMobileMenu">
     <ion-button class="notification-btn" type="button" routerLink="/notification" fill="clear"
       aria-label="Notifications">
       <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
